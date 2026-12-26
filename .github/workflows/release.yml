@@ -135,6 +135,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
+          pattern: release-* # not the Docker build record, which can't always be fetched
           path: dist
           merge-multiple: true
 
