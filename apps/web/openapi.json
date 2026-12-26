@@ -3,7 +3,7 @@
   "info": {
     "title": "Festi",
     "description": "Your music library, downloader and player.",
-    "version": "3.2.0"
+    "version": "3.3.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -4420,6 +4420,22 @@
             "type": "array",
             "title": "Because",
             "default": []
+          },
+          "daily": {
+            "items": {
+              "$ref": "#/components/schemas/Mix"
+            },
+            "type": "array",
+            "title": "Daily",
+            "default": []
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/Station"
+            },
+            "type": "array",
+            "title": "Stations",
+            "default": []
           }
         },
         "type": "object",
@@ -4512,6 +4528,41 @@
           "active"
         ],
         "title": "StarterOut"
+      },
+      "Station": {
+        "properties": {
+          "artist": {
+            "type": "string",
+            "title": "Artist"
+          },
+          "seed": {
+            "type": "integer",
+            "title": "Seed"
+          },
+          "also": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Also"
+          },
+          "art": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Art"
+          }
+        },
+        "type": "object",
+        "required": [
+          "artist",
+          "seed",
+          "also",
+          "art"
+        ],
+        "title": "Station",
+        "description": "Radio that starts from an artist. Play `seed`, then keep asking `/recommend/next`."
       },
       "StatusIn": {
         "properties": {

@@ -19,7 +19,15 @@ export interface Playable {
 }
 
 export type Repeat = "off" | "all" | "one";
-export type Panel = "queue" | "lyrics" | null;
+export type Panel = "now" | "queue" | "lyrics" | null;
+
+const PANEL = "chill.panel";
+/** Beside the page if there is room for it, unless you closed it last time. */
+function firstPanel(): Panel {
+  const kept = localStorage.getItem(PANEL);
+  if (typeof matchMedia !== "function" || !matchMedia("(min-width: 1280px)").matches || kept === "off") return null;
+  return kept === "queue" || kept === "lyrics" ? kept : "now";
+}
 
 export const fromTrack = (t: Track): Playable => ({
   id: t.id, key: `t${t.id}`, title: t.title, artist: t.artist, album: t.album, albumId: t.album_id,
@@ -80,7 +88,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   context: [], order: [], position: 0, upNext: [], current: null, contextLabel: "", contextUrl: "",
   playing: false, time: 0, duration: 0, buffering: false, volume: 0.8, muted: false,
   shuffle: false, repeat: "off", sleepAt: null, sleepAfterTrack: false,
-  panel: null, stage: false, visualizer: false,
+  panel: firstPanel(), stage: false, visualizer: false,
   autoplay: localStorage.getItem("chill:autoplay") !== "off",
 
   playList(tracks, start = 0, opts = {}) {
@@ -171,8 +179,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ repeat: next[get().repeat] });
   },
 
-  setPanel(panel) { set({ panel }); },
-  togglePanel(panel) { set({ panel: get().panel === panel ? null : panel }); },
+  setPanel(panel) { localStorage.setItem(PANEL, panel ?? "off"); set({ panel }); },
+  togglePanel(panel) { get().setPanel(get().panel === panel ? null : panel); },
   setStage(open) { set({ stage: open }); },
 
   setSleep(minutes) {

@@ -26,3 +26,11 @@ export function activeIndex(lines: Line[], time: number): number {
   }
   return found;
 }
+
+/** `n` sung lines round the one being sung, which is second so that the next ones show. Gaps are left out. */
+export function around(lines: Line[], active: number, n: number): (Line & { now: boolean })[] {
+  const sung = lines.map((l, i) => ({ ...l, i })).filter((l) => l.text);
+  const now = sung.reduce((last, l, k) => (l.i <= active ? k : last), -1);
+  const from = Math.max(0, Math.min(now - 1, sung.length - n));
+  return sung.slice(from, from + n).map(({ i: _, ...l }, k) => ({ ...l, now: from + k === now }));
+}

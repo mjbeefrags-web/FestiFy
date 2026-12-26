@@ -6,7 +6,8 @@ keys. It learns from two things you already have on disk: the play history
 returning to, what you like, and what you have not heard in a while, then:
 
 * recommends library songs you would enjoy right now (``recommend_songs``),
-* builds a mix for each favourite artist (``mixes``),
+* builds a mix for each favourite artist (``mixes``), a few artists a mix for each day (``daily``)
+  and a station for each artist you return to (``stations``),
 * names songs you have been playing and finds what goes with them (``because``),
 * extends a queue that has run dry into artist radio (``radio`` / ``next_up``),
 * and surfaces brand-new songs you do not own yet (``discover``), reusing the
@@ -22,7 +23,8 @@ import random
 import re
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from itertools import pairwise
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -209,6 +211,76 @@ def mixes(session: Session, max_mixes: int = 5, per_mix: int = 25) -> list[dict]
         })
         if len(out) >= max_mixes:
             break
+    return out
+
+
+def _covers(tracks: list[Track], most: int = 4) -> list[str]:
+    covers = dict.fromkeys(c for t in tracks if (c := present.cover_url(t.album)))
+    return list(covers)[:most]
+
+
+def _listed(names: list[str], most: int = 3) -> str:
+    shown = names[:most]
+    if len(names) > most:
+        return f"{', '.join(shown)} and more"
+    return shown[0] if len(shown) == 1 else f"{', '.join(shown[:-1])} and {shown[-1]}"
+
+
+def daily(session: Session, day: date | None = None, most: int = 6, artists: int = 3, per_mix: int = 25) -> list[dict]:
+    """A few artists together in each mix, no song in two of them. The same all day, different tomorrow."""
+    dice = random.Random((day or date.today()).toordinal())
+    taste = build_taste(session)
+    pools: dict[str, dict[tuple[str, str], Track]] = defaultdict(dict)
+    for t in _library(session):
+        name = _artist_of(t)
+        if name.lower() not in ("", "unknown"):
+            pools[name].setdefault(_same(t), t)
+    ranked = sorted((n for n in pools if len(pools[n]) >= 2), key=lambda n: (-taste.artist.get(n, 0.0), n))
+    count = min(most, len(ranked) // 2)
+    if not count:
+        return []
+
+    # Deal the artists out like cards, so that every mix is led by somebody you play a lot.
+    hands: list[list[str]] = [ranked[i::count][:artists] for i in range(count)]
+    out: list[dict] = []
+    for hand in hands:
+        stacks = [dice.sample(list(pools[n].values()), len(pools[n])) for n in hand]
+        picked: list[Track] = []
+        while len(picked) < per_mix and any(stacks):  # take turns, so that nobody fills it alone
+            for stack in stacks:
+                if stack and len(picked) < per_mix:
+                    picked.append(stack.pop())
+        if len(picked) >= 4:
+            n = len(out) + 1
+            out.append({"id": f"daily-{n}", "title": f"Daily mix {n}", "subtitle": _listed(hand),
+                        "art": _covers(picked), "tracks": picked})
+    return out
+
+
+def stations(session: Session, most: int = 10) -> list[dict]:
+    """Radio that starts from an artist you return to, and who else is likely to come up."""
+    taste = build_taste(session)
+    library = {t.id: t for t in _library(session)}
+    by_artist: dict[str, list[Track]] = defaultdict(list)
+    for t in library.values():
+        by_artist[_artist_of(t)].append(t)
+
+    together: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
+    plays = [(library[tid], at) for tid, at in session.execute(
+        select(Play.track_id, Play.played_at).order_by(Play.played_at)).all() if tid in library]
+    for (a, at), (b, bt) in pairwise(plays):
+        one, two = _artist_of(a), _artist_of(b)
+        if one != two and bt - at <= timedelta(minutes=SITTING_MINUTES):
+            together[one][two] += 1
+            together[two][one] += 1
+
+    known = [n for n in taste.top_artists(len(taste.artist)) if n in by_artist and n.lower() not in ("", "unknown")]
+    out: list[dict] = []
+    for name in known[:most]:
+        mine = by_artist[name]
+        seed = max(mine, key=lambda t: (t.play_count or 0, bool(t.liked), -t.id))
+        also = sorted((n for n in known if n != name), key=lambda n: (-together[name].get(n, 0.0), -taste.artist[n]))
+        out.append({"artist": name, "seed": seed.id, "also": also[:3], "art": _covers(mine, 1)})
     return out
 
 

@@ -29,7 +29,7 @@ const VERT = /* glsl */ `
   uniform vec3 uYou;     // x, z, radius of the space around you
   uniform vec3 uPush;    // x, z, seconds since the push
   uniform float uLift;   // hands holding you up
-  uniform vec3 uBorne[4]; // x, z of whoever is lying on top of them, and whether anybody is
+  uniform vec3 uBorne[6]; // x, z of whoever is lying on top of them, and whether anybody is
   uniform float uWave;   // metres from the stage a wave of hands has reached
   uniform float uOver;   // metres up to the crowd overhead, upside down (0 = the real one)
   varying vec3 vN; varying vec3 vP; varying vec3 vL; flat varying float vMat; varying float vAo; flat varying float vWho; varying float vLight;
@@ -59,7 +59,7 @@ const VERT = /* glsl */ `
     if (up > 0.001) { float what = fract(ph * 23.17); A = k > 0.5 ? B : A; B = uToys[what < ${FLARES} ? 0 : what < 0.57 ? 1 : what < 0.955 ? 2 : 3]; k = up; }
     float rim = near * smoothstep(0.15, 0.45, uPit.w); if (rim > 0.02 && uPit.z > 0.5) { A = B; B = uMosh; k = step(0.35, rim); }
     float wave = smoothstep(5.0, 1.0, abs(home.y - uWave)); if (wave > 0.01) { A = k > 0.5 ? B : A; B = uCheer; k = wave; }
-    float lift = uLift * (1.0 - smoothstep(1.2, 3.0, toYou)); for (int i = 0; i < 4; i++) lift = max(lift, uBorne[i].z * (1.0 - smoothstep(1.1, 2.6, distance(at, uBorne[i].xy)))); if (lift > 0.01) { A = k > 0.5 ? B : A; B = uHold; k = lift; }
+    float lift = uLift * (1.0 - smoothstep(1.2, 3.0, toYou)); for (int i = 0; i < 6; i++) lift = max(lift, uBorne[i].z * (1.0 - smoothstep(1.3, 3.0, distance(at, uBorne[i].xy)))); if (lift > 0.01) { A = k > 0.5 ? B : A; B = uHold; k = lift; }
     float beat = uBeat - lag * 0.55 - home.y * 0.004 + floor(fract(ph * 3.1) * 4.0) * 2.0;      // the sound takes a moment to reach the back
     vec3 rest = position * uFit.x, p, n; posed(B.x + mod(beat * 12.0, B.y), rest, normal, p, n);
 #if JOINTS == 4
@@ -141,7 +141,7 @@ export class Crowd {
     const none = () => Array.from({ length: 8 }, () => new THREE.Vector4(0, 1, -1, 0));
     this.mat = new THREE.ShaderMaterial({ defines: { JOINTS: 4 }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: {
       uPoses: { value: null }, uFit: { value: new THREE.Vector3() }, uNow: { value: none() }, uWas: { value: none() }, uMosh: { value: new THREE.Vector4() }, uCheer: { value: new THREE.Vector4() }, uHold: { value: new THREE.Vector4() }, uHigh: { value: none().slice(0, 3) }, uToys: { value: none().slice(0, 4) }, uShare: { value: 0 },
-      uSince: { value: 99 }, uTime: { value: 0 }, uBeat: { value: 0 }, uVice: { value: 0 }, uLights: { value: 0 }, uLift: { value: 0 }, uBorne: { value: Array.from({ length: 4 }, () => new THREE.Vector3()) },
+      uSince: { value: 99 }, uTime: { value: 0 }, uBeat: { value: 0 }, uVice: { value: 0 }, uLights: { value: 0 }, uLift: { value: 0 }, uBorne: { value: Array.from({ length: 6 }, () => new THREE.Vector3()) },
       uPit: { value: new THREE.Vector4(PIT.x, PIT.z - 5, 0, 0) }, uYou: { value: new THREE.Vector3(0, -99, 0.1) }, uPush: { value: new THREE.Vector3(0, 0, 9) }, uOver: { value: 0 }, uWave: { value: -99 },
       uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c }, uFog: { value: fog.color }, uFogDensity: { value: fog.density }, uGlow: { value: 1 }, uFlood: { value: 0 }, uHeat: { value: 0 }, uStrobe: { value: 0 },
     } });

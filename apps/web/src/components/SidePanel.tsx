@@ -2,19 +2,21 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client";
-import { keys } from "../api/hooks";
+import { keys, useLyrics } from "../api/hooks";
 import { seek } from "../player/engine";
 import { activeIndex, parseLrc } from "../player/lyrics";
 import { fromTrack, upcoming, usePlayer, type Playable } from "../player/store";
 import { Icon } from "./Icon";
+import { NowPanel } from "./NowPanel";
 import { Art } from "./tracks";
 
 export function SidePanel() {
   const panel = usePlayer((s) => s.panel);
   const { setPanel } = usePlayer.getState();
   return (
-    <aside className="sidePanel" aria-label={panel === "queue" ? "Queue" : "Lyrics"}>
+    <aside className="sidePanel" aria-label={panel === "queue" ? "Queue" : panel === "lyrics" ? "Lyrics" : "Now playing"}>
       <div className="panelTabs" role="tablist">
+        <button role="tab" type="button" aria-selected={panel === "now"} onClick={() => setPanel("now")}>Now</button>
         <button role="tab" type="button" aria-selected={panel === "queue"} onClick={() => setPanel("queue")}>Queue</button>
         <button role="tab" type="button" aria-selected={panel === "lyrics"} onClick={() => setPanel("lyrics")}>Lyrics</button>
         <button className="iconBtn small" type="button" aria-label="Close panel" onClick={() => setPanel(null)}>
@@ -22,7 +24,7 @@ export function SidePanel() {
         </button>
       </div>
       <div className="panelBody" role="tabpanel">
-        {panel === "queue" ? <Queue /> : <Lyrics />}
+        {panel === "queue" ? <Queue /> : panel === "lyrics" ? <Lyrics /> : <NowPanel />}
       </div>
     </aside>
   );
@@ -45,10 +47,10 @@ interface QItemProps {
   };
 }
 
-function QItem({ track, now, onPlay, onRemove, onAdd, drag }: QItemProps) {
+export function QItem({ track, now, onPlay, onRemove, onAdd, drag }: QItemProps) {
   const cls = ["qItem", now && "isNow", drag && "qDraggable",
-    drag?.dragging === drag?.index && drag?.dragging !== null && "isDragging",
-    drag?.over === drag?.index && drag?.over !== null && "isOver"].filter(Boolean).join(" ");
+    drag && drag.dragging === drag.index && "isDragging",
+    drag && drag.over === drag.index && "isOver"].filter(Boolean).join(" ");
   return (
     <div className={cls}
       draggable={Boolean(drag)}
@@ -158,9 +160,7 @@ export function Lyrics({ big = false }: { big?: boolean }) {
   const current = usePlayer((s) => s.current);
   const time = usePlayer((s) => s.time);
   const id = current?.id ?? null;
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["lyrics", id], queryFn: () => api.lyrics(id!), enabled: id !== null, staleTime: Infinity, retry: false,
-  });
+  const { data, isLoading, error } = useLyrics(id);
   const lines = useMemo(() => (data?.synced ? parseLrc(data.synced) : []), [data]);
   const active = activeIndex(lines, time);
   const box = useRef<HTMLDivElement>(null);

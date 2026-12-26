@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MOVES } from "../show/plan";
-import { CROWD_MOVES, crowdMoves, HOLD, invader, INVASION, lead, surfer, TOYS, VICE } from "./choreo";
+import { CROWD_MOVES, crowdMoves, HOLD, invader, INVASION, lead, TOYS, VICE } from "./choreo";
 import { SIGNATURES } from "../show/steps";
 import { readPeople, readStage, rowAt, unpack } from "./assets";
 
@@ -13,7 +13,7 @@ const stage = readStage(await load("stage.pack"));
 
 describe("the people made in Blender", () => {
   it("have every move anybody can be asked for", () => {
-    const asked = new Set<string>([...MOVES, ...Object.values(CROWD_MOVES).flat(), ...VICE.map((v) => v.move), ...Object.keys(HOLD), "a.edge", "run", "a.walk", "a.run", "i.climb", "i.leap", "c.surf", "a.wall", "a.singwalk", "a.fly", "walk", ...TOYS]);
+    const asked = new Set<string>([...MOVES, ...Object.values(CROWD_MOVES).flat(), ...VICE.map((v) => v.move), ...Object.keys(HOLD), "a.edge", "run", "a.walk", "a.run", "i.climb", "i.leap", "c.surf", "c.surfup", "c.belly", "c.roll", "v.salute", "v.slice", "v.spin", "v.wave", "v.kick", "v.clap", "a.wall", "a.singwalk", "a.fly", "walk", ...TOYS]);
     for (const s of SECTIONS) for (let b = 0; b < 96; b += 8) for (const r of [0.4, 1]) asked.add(lead(s, b, r, 3));
     expect([...asked].filter((m) => !people.moves[m])).toEqual([]);
   });
@@ -65,7 +65,7 @@ describe("the stage made in Blender", () => {
 
 describe("what people hold", () => {
   // the shader parks everything that isn't in use off screen: a triangle that is half a thing and half a hand is dragged across the picture with it
-  const thing = (m: number) => m === 7 || (m > 8.5 && m < 13.5) || m === 16 || m > 18.5;
+  const thing = (m: number) => m === 7 || (m > 8.5 && m < 13.5) || m === 16 || (m > 18.5 && m < 22.5);
   it("is never joined to the hand holding it", () => {
     for (const [name, s] of Object.entries(people.meshes)) {
       let torn = 0; for (let i = 0; i < s.index.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => s.paint[s.index[i + k] * 4]); if ((thing(a) || thing(b) || thing(c)) && (a !== b || b !== c)) torn++; }
@@ -124,7 +124,6 @@ describe("a stage invasion", () => {
   });
   it("leaves the performer room, and never stands where their platform comes up", () => { for (let night = 0; night < 25; night++) for (let i = 0; i < 20; i++) for (let t = 0; t < INVASION; t += 0.5) { const g = invader(i, night, t); if (g && g.z < 5.3 && g.z > 0.7) expect(Math.abs(g.x), `${i} ${t}`).toBeGreaterThan(2.7); } });
   it("gives them space", () => { for (let i = 0; i < 20; i++) for (let t = 0; t < INVASION; t += 0.1) { const g = at(i, t); if (g && g.z < 7) expect(Math.hypot(g.x, g.z - 3)).toBeGreaterThan(1); } });
-  it("surfers and divers are carried, then set down", () => { expect(surfer(3, 0.5)!.y).toBeGreaterThan(1.7); expect(surfer(3, 1)).toBeNull(); });
   it("do this song's gesture in the loud moods, and nothing else changes", () => {
     for (const mood of ["jump", "hands", "both"]) { const m = crowdMoves(mood, "c.chop"); expect(m).toHaveLength(8); expect(m.filter((x) => x === "c.chop").length, mood).toBeGreaterThanOrEqual(2); }
     expect(crowdMoves("lights", "c.chop")).toEqual(CROWD_MOVES.lights); expect(crowdMoves("jump", null)).toEqual(CROWD_MOVES.jump);

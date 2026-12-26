@@ -25,4 +25,7 @@ describe("shaders", () => {
     const bad = Object.entries(files).filter(([f]) => !f.includes(".test.")).flatMap(([f, src]) => bases(src).filter((b) => !guarded(b)).map((b) => `${f}: pow(${b}`));
     expect(bad).toEqual([]);
   });
+  it("only ask three's own attributes for what three declares: position and normal have three numbers, uv has two", () => {
+    expect(Object.entries(files).filter(([f, src]) => !f.includes(".test.") && /(?<![\w.])(position|normal)\.(\w*[wa])\b|(?<![\w.])uv\.[xy]*[zw]\b/.test(src.split("\n").filter((l) => /gl_Position|float |vec3 /.test(l) && !/THREE\./.test(l)).join("\n"))).map(([f]) => f)).toEqual([]);
+  });
 });

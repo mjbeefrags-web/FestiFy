@@ -613,6 +613,46 @@ def test_recommend_next_builds_radio_from_a_seed(client, library):
     assert seed not in [t["id"] for t in radio], "the seed should not recommend itself"
 
 
+def test_daily_mixes_put_a_few_artists_together_and_never_share_a_song(client, ctx, settings):
+    names = ("Ann", "Bob", "Cat", "Dee", "Eve", "Fay")
+    _listens(ctx, settings, [(a, f"{a}{i}", [i + 1] if i < 2 else []) for a in names for i in range(8)])
+    daily = client.get("/api/v1/recommend").json()["daily"]
+    assert len(daily) >= 2
+    assert [m["title"] for m in daily] == [f"Daily mix {i + 1}" for i in range(len(daily))]
+    songs = [t["id"] for m in daily for t in m["tracks"]]
+    assert len(songs) == len(set(songs)), "a song is in one mix only"
+    assert all(len({t["artist"] for t in m["tracks"]}) > 1 for m in daily)
+    assert all(m["tracks"][0]["artist"] in m["subtitle"] for m in daily), "it says who is in it"
+
+
+def test_daily_mixes_are_the_same_all_day_and_new_tomorrow(ctx, settings):
+    from datetime import date
+
+    from chillstation.services import recommend
+
+    _listens(ctx, settings, [(a, f"{a}{i}", [i + 1]) for a in ("Ann", "Bob", "Cat", "Dee") for i in range(8)])
+    with ctx.Session() as s:
+        def ids(day):
+            return [[t.id for t in m["tracks"]] for m in recommend.daily(s, day)]
+        assert ids(date(2026, 1, 5)) == ids(date(2026, 1, 5))
+        assert ids(date(2026, 1, 5)) != ids(date(2026, 1, 6))
+
+
+def test_no_daily_mix_from_a_handful_of_songs(client, library):
+    assert client.get("/api/v1/recommend").json()["daily"] == []
+
+
+def test_stations_start_from_an_artist_and_say_who_else_is_on(client, ctx, settings):
+    ids = _listens(ctx, settings, [("Ann", "a1", [1, 2, 3]), ("Ann", "a2", [5]), ("Bob", "b1", [1.2, 2.2]),
+                                   ("Bob", "b2", []), ("Cat", "c1", [300]), ("Cat", "c2", [])])
+    stations = client.get("/api/v1/recommend").json()["stations"]
+    assert stations[0]["artist"] == "Ann"
+    assert stations[0]["seed"] in (ids["a1"], ids["a2"])
+    assert stations[0]["also"][0] == "Bob", "the one you play in the same sitting comes first"
+    assert "Ann" not in stations[0]["also"]
+    assert len({s["artist"] for s in stations}) == len(stations)
+
+
 def test_recommend_is_empty_without_history(client, library):
     # No plays, no likes: we still return songs (cold start) but claim no taste.
     rec = client.get("/api/v1/recommend").json()

@@ -39,7 +39,7 @@ describe("three crews", () => {
     for (let turn = 1; turn < 30; turn++) { const a = all(turn * 8 + 0.01), b = all(turn * 8 + 7.99), moved = [0, 1, 2].filter((c) => Math.hypot(a[c].x - b[c].x, a[c].z - b[c].z) > 3); expect(moved, `${turn}`).toEqual([turn % 3]); }
   });
   it("stay on the floor, out of each other, and off the performer's platform, on the way too", () => {
-    for (const n of [8, 12, 16, 18]) for (let b = 0; b < 220; b += 0.25) {
+    for (const n of [6, 8, 12, 18]) for (let b = 0; b < 220; b += 0.25) {
       const p = all(b, n);
       p.forEach((q, i) => {
         expect(onFloor(q.x, q.z), `${n} ${b} ${i}: ${q.x.toFixed(2)},${q.z.toFixed(2)}`).toBe(true);

@@ -20,3 +20,19 @@ export class SilentSong implements ShowSource {
   stop(): void { this.playing = false; }
   togglePause(): boolean { return (this.playing = !this.playing); }
 }
+
+/** The same show, kept in time by the song itself playing out loud. A page may not make a sound until it has been clicked. */
+export class HeardSong extends SilentSong {
+  private readonly audio: HTMLAudioElement;
+  constructor(label: string, script: ShowScript, url: string) {
+    super(label, script); this.audio = new Audio(url); this.audio.volume = 0.8;
+  }
+  override update(dt: number): ShowState {
+    this.t = Math.min(this.script.duration, this.audio.currentTime); this.playing = !this.audio.paused;
+    const was = this.playing; this.playing = false; const s = super.update(dt); this.playing = was; s.playing = was; return s;
+  }
+  override start(): void { this.audio.play().catch(() => addEventListener("pointerdown", () => void this.audio.play(), { once: true })); }
+  override stop(): void { this.audio.pause(); }
+  override togglePause(): boolean { if (this.audio.paused) { this.start(); return true; } this.audio.pause(); return false; }
+  seek(t: number): void { this.audio.currentTime = t; }
+}

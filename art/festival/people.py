@@ -11,10 +11,10 @@ from mathutils.bvhtree import BVHTree
 import rig as R
 
 # what a surface is made of; Festi colours each one itself
-SKIN, TOP, LEGS, SHOES, HAT, TRIM, VISOR, METAL, PRINT, JOINT, CUP, BOTTLE, STRAW, NEEDLE, COAT, GLOVE, PHONE, HELM, PLUME, FLARE, FOAM, HAMMER, FLAG = range(23)
+SKIN, TOP, LEGS, SHOES, HAT, TRIM, VISOR, METAL, PRINT, JOINT, CUP, BOTTLE, STRAW, NEEDLE, COAT, GLOVE, PHONE, HELM, PLUME, FLARE, FOAM, HAMMER, FLAG, LEATHER, BRAID, STUD, WHITE = range(27)
 PREVIEW = {SKIN: (.36, .22, .16), TOP: (.05, .05, .07), LEGS: (.03, .03, .035), SHOES: (.5, .5, .5), HAT: (.03, .03, .035), TRIM: (1, .45, .1), VISOR: (.2, .7, 1), METAL: (.3, .3, .32), PRINT: (.8, .15, .3),
            JOINT: (.9, .85, .7), CUP: (.8, .08, .08), BOTTLE: (.1, .35, .15), STRAW: (.9, .9, .9), NEEDLE: (.7, .8, .9), COAT: (.035, .035, .045), GLOVE: (.015, .015, .02), PHONE: (.6, .8, 1),
-           HELM: (.62, .42, .12), PLUME: (.7, .03, .04), FLARE: (1, .12, .05), FOAM: (1, .75, .1), HAMMER: (.1, .5, 1), FLAG: (.9, .1, .35)}
+           HELM: (.62, .42, .12), PLUME: (.7, .03, .04), FLARE: (1, .12, .05), FOAM: (1, .75, .1), HAMMER: (.1, .5, 1), FLAG: (.9, .1, .35), LEATHER: (.016, .016, .019), BRAID: (.018, .012, .010), STUD: (.70, .70, .74), WHITE: (.72, .71, .68)}
 S = math.sin(math.radians(45))
 
 
@@ -101,7 +101,7 @@ def hand(side, fist):
     return out
 
 
-def body(shape=1.0, fist=(False, True)):
+def body(shape=1.0, fist=(False, True), extra=(), voxel=0.0075):
     """shape: 1 broad shoulders, 0 wider hips. Seven and a half heads tall, 1.80 m."""
     w = lambda a, b: a * shape + b * (1 - shape); p = []
     p.append(tube([((0, .005, .83), .06, .05), ((0, .012, .86), .135, .095), ((0, .012, .93), w(.160, .178), .112), ((0, .004, 1.02), w(.146, .150), .100), ((0, -.002, 1.12), w(.140, .122), .094), ((0, -.004, 1.22), w(.158, .134), .105), ((0, -.006, 1.32), w(.176, .148), .115), ((0, 0, 1.40), w(.168, .140), .100), ((0, .008, 1.455), .105, .072), ((0, .012, 1.49), .062, .058)], 36))
@@ -121,8 +121,9 @@ def body(shape=1.0, fist=(False, True)):
         x = s * .092
         p.append(tube([((x * .92, .006, .93), w(.092, .100), .100), ((x, .004, .84), w(.088, .096), .098), ((x * 1.02, -.002, .70), .074, .080), ((x, -.010, .55), .057, .061), ((x, -.014, .50), .055, .058), ((x, -.004, .44), .052, .058), ((x, .014, .33), .054, .062), ((x, .012, .20), .040, .044), ((x, .012, .11), .032, .038), ((x, .012, .07), .034, .042)], 24))
         p.append(tube([((x, .055, .045), .032, .040), ((x, -.02, .050), .037, .046), ((x + s * .004, -.10, .035), .046, .030), ((x + s * .004, -.165, .025), .040, .020), ((x + s * .002, -.195, .022), .022, .013)], 16, up=(0, 0, 1)))
+    p += list(extra)
     for q in p: q.data.shade_smooth()
-    return fuse(join(p, "body"), 0.0075, 5)
+    return fuse(join(p, "body"), voxel, 5)
 
 
 # ------------------------------------------------------------------ clothes
@@ -137,16 +138,19 @@ def grow(ob, amount, rough=0.0, scale=9.0, seed=0):
 def upper(kind, shape, seed):
     """A hoodie, a tee, a bomber or a tank, as one hollow shell."""
     w = lambda a, b: a * shape + b * (1 - shape)
-    loose = {"hoodie": .052, "tee": .040, "bomber": .058, "tank": .020, "coat": .062}[kind]; hem = {"hoodie": .86, "tee": .80, "bomber": .93, "tank": .92, "coat": .90}[kind]; pinch = kind in ("hoodie", "bomber")
+    loose = {"hoodie": .052, "tee": .040, "bomber": .058, "tank": .020, "coat": .062, "biker": .036, "box": .056, "blazer": .034, "puffer": .066, "shirt": .036, "fit": .018}[kind]; hem = {"hoodie": .86, "tee": .80, "bomber": .93, "tank": .92, "coat": .90, "biker": .975, "box": .74, "blazer": .80, "puffer": .90, "shirt": .84, "fit": .95}[kind]; pinch = kind in ("hoodie", "bomber", "puffer")
     t = [((0, .008, hem), w(.166, .176) + (loose * .45 if pinch else loose), .118 + (loose * .4 if pinch else loose * .9)), ((0, .006, hem + .05), w(.166, .172) + loose * (1.25 if pinch else 1), .116 + loose), ((0, .002, 1.05), w(.152, .150) + loose * 1.1, .104 + loose), ((0, -.004, 1.20), w(.160, .140) + loose, .108 + loose), ((0, -.006, 1.32), w(.180, .154) + loose * .8, .120 + loose * .8), ((0, 0, 1.405), w(.172, .146) + loose * .5, .104 + loose * .5), ((0, .008, 1.462), .112, .080), ((0, .010, 1.492), .078, .072)]
+    if kind == "fit":  # follows the body in at the waist
+        t = [((0, .008, hem), .176, .118), ((0, .006, 1.00), .160, .110), ((0, .002, 1.06), .139, .101), ((0, -.002, 1.12), .130, .099), ((0, -.004, 1.19), .136, .106), ((0, -.012, 1.27), .150, .128), ((0, -.008, 1.33), .154, .126), ((0, 0, 1.405), .148, .106), ((0, .008, 1.46), .100, .074), ((0, .010, 1.50), .066, .064)]
     parts = [tube(t, 48)]
     if kind != "tank":
-        end = .72 if kind == "tee" else 1.93
+        end = {"tee": .72, "box": .86}.get(kind, 1.93)
         for s in (1, -1):
             g = lambda q, a, b=None: (L(s, q), a, b or a); k = loose
-            rings = [g(-.18, .070, .078), g(.05, .064 + k * .55), g(.4, .056 + k * .8), g(.72, .052 + k * (1.0 if kind == "tee" else .85))]
+            rings = [g(-.18, .070, .078), g(.05, .064 + k * .55), g(.4, .056 + k * .8), g(.72, .052 + k * (1.0 if end < 1 else .85))]
             if end > 1: rings += [g(1.0, .046 + k * .85), g(1.35, .046 + k * .9), g(1.7, .040 + k * .85), g(1.86, .034 + k * .55), g(end, .030 + .008)]
             parts.append(tube(rings, 28))
+    if kind in ("biker", "box", "blazer", "puffer", "shirt"): parts += [tube([((s * .050, .010, 1.452), .046, .070), ((s * .120, .006, 1.440), .054, .074 + loose * .4), ((s * .200, 0, 1.425), .062, .072 + loose * .4)], 20) for s in (1, -1)]  # the shoulder seam
     ob = fuse(join(parts, "upper"), 0.0095, 5)
     # open the neck, hem and cuffs
     bm = bmesh.new(); bm.from_mesh(ob.data); gone = [v for v in bm.verts if v.co.z < hem + .006 or (abs(v.co.x) < .10 and v.co.z > 1.482)]
@@ -158,7 +162,7 @@ def upper(kind, shape, seed):
 
 
 def lower(kind, shape, seed):
-    w = lambda a, b: a * shape + b * (1 - shape); k = {"baggy": .050, "cargo": .051, "slim": .016, "shorts": .046}[kind]; low = .47 if kind == "shorts" else .055
+    w = lambda a, b: a * shape + b * (1 - shape); k = {"baggy": .050, "cargo": .051, "slim": .016, "tight": .007, "shorts": .046}[kind]; low = .47 if kind == "shorts" else .055
     parts = [tube([((0, .008, 1.035), w(.150, .150) + .010, .106 + .010), ((0, .010, .98), w(.160, .168) + .014, .114 + .012), ((0, .014, .90), w(.166, .184) + k * .5, .122 + k * .5), ((0, .014, .835), .150 + k * .5, .112 + k * .4), ((0, .012, .80), .10, .08)], 44)]
     for s in (1, -1):
         rows = [(.90, .092 + k * .3, .104 + k * .5, .008), (.82, .088 + k * .45, .100 + k * .7, .006), (.64, .074 + k * .62, .080 + k, 0)]
@@ -368,7 +372,7 @@ def props():
 
 WARDROBE = {
     # name: body shape, top, bottoms, head, shoes, extras
-    "artist": (1.0, "coat", "cargo", "helmet", "boot"), "dancer": (.8, "bomber", "cargo", "helmet", "boot"), "dancer2": (.1, "tank", "baggy", "helmet", "boot"),
+    "artist": (1.0, "coat", "cargo", "helmet", "boot"), "dancer": (.0, "fit", "tight", "helmet", "sneaker"), "dancer2": (.0, "fit", "tight", "helmet", "sneaker"),
     "fan1": (1.0, "hoodie", "baggy", "fade", "sneaker"), "fan2": (.85, "tee", "shorts", "cap", "sneaker"), "fan3": (0.0, "tank", "baggy", "long", "sneaker"), "fan4": (.6, "tee", "slim", "bucket", "sneaker"), "fan5": (.95, "hoodie", "cargo", "locs", "sneaker"), "fan6": (.05, "tee", "slim", "hair", "sneaker"),
 }
 
@@ -384,7 +388,59 @@ def coat_tails(seed):
     ob = mesh("tails", vs, fs); fix_normals(ob); s = ob.modifiers.new("s", "SUBSURF"); s.levels = 1; apply(ob); grow(ob, 0, .018, 6, seed); return ob
 
 
+def legion(sash):
+    """What the six wear over their clothes: shoulder plates, a wide belt, a skirt of leather straps over the trousers, bracers and shin guards, a braid down the back. (object, bone or None if it has weights of its own)"""
+    out = []; hold = lambda o, m, bone: (paint(o, m), out.append((o, bone)))
+    def plate(az0, az1, rows, thick=.005, n=14):  # a curved sheet: rows of (centre, radius sideways, radius front to back)
+        vs = [Vector(c) + Vector((math.sin(a) * rx, -math.cos(a) * ry, 0)) for c, rx, ry in rows for a in np.linspace(az0, az1, n)]; fs = [(i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j) for i in range(len(rows) - 1) for j in range(n - 1)]
+        o = mesh("plate", vs, fs); fix_normals(o); m = o.modifiers.new("t", "SOLIDIFY"); m.thickness = thick; m.offset = 1; m = o.modifiers.new("b", "SUBSURF"); m.levels = 1; apply(o); return o
+    belt = tube([((0, .006, 1.020), .150, .106), ((0, .006, 1.024), .166, .118), ((0, .003, 1.070), .149, .113), ((0, -.001, 1.128), .143, .113), ((0, -.001, 1.132), .128, .100)], 48); hold(belt, LEATHER, "spine")
+    for z, a, b in ((1.030, .168, .120), (1.122, .146, .115)): hold(tube([((math.sin(q) * a, .003 - math.cos(q) * b, z), .0052, .0052) for q in np.linspace(-math.pi, math.pi, 49)], 8), HELM, "spine")
+    hold(ball((0, -.115, 1.076), (.036, .012, .036), 20), HELM, "spine"); hold(ball((0, -.126, 1.076), (.015, .009, .015), 14), TRIM, "spine")
+    for i in range(20):  # the straps, each with a stud at the end
+        a = 2 * math.pi * (i + .5) / 20; o = Vector((math.sin(a), -math.cos(a), 0)); at = lambda z, k: Vector((o.x * (.162 + k), .008 + o.y * (.114 + k), z)); side = Vector((-o.y, o.x, 0)); long = .345 if i % 2 else .305
+        pts = [(at(1.040, .000), .019), (at(.95, .046), .025), (at(.86, .070), .029), (at(1.04 - long + .02, .088), .030), (at(1.04 - long, .091), .012)]; vs = [p + side * w * s for p, w in pts for s in (-1, 1)]; st = mesh("strap", vs, [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(4)]); fix_normals(st); m = st.modifiers.new("t", "SOLIDIFY"); m.thickness = .005; m.offset = 0; apply(st)
+        paint(st, LEATHER if i % 2 else TOP); b = ball(at(1.04 - long + .036, .092), (.0085, .0085, .0085), 10); paint(b, HELM); st = join([st, b], "strap"); swing(st, 1.02, .20, .55); out.append((st, None))
+    if sash:  # a length of cloth from the belt, at one hip
+        vs, fs, nx, ny = [], [], 9, 12
+        for j in range(ny + 1):
+            u = j / ny
+            for i in range(nx + 1): a = .95 + (i / nx) * .62; r = .040 + .035 * u + .010 * math.sin(i * 2.1 + u * 3) * (.3 + u); vs.append(Vector((math.sin(a) * (.150 + r), .008 - math.cos(a) * (.106 + r), 1.05 - .60 * u - .05 * u * (i / nx))))
+        for j in range(ny):
+            for i in range(nx): q = j * (nx + 1) + i; fs.append((q, q + 1, q + nx + 2, q + nx + 1))
+        c = mesh("sash", vs, fs); fix_normals(c); m = c.modifiers.new("t", "SOLIDIFY"); m.thickness = .004; apply(c); paint(c, PLUME); swing(c, 1.02, .24, .7); out.append((c, None))
+    for s in (1, -1):
+        n = "L" if s > 0 else "R"; d = Vector((s * S, 0, -S)); top = Vector((s * S, 0, S)); f = Vector((0, -1, 0))
+        for k in range(3):  # three plates over the shoulder, each tucked under the last
+            c = L(s, .02 + k * .13) + top * .004; r = .070 - k * .005; vs, fs, nu, nv = [], [], 12, 5
+            for i in range(nu + 1):
+                a = -1.45 + 2.9 * i / nu
+                for j in range(nv + 1): q = j / nv; e = r * (1 - .10 * (1 - q) ** 2 * (k == 0)); vs.append(c + (top * math.cos(a) + f * math.sin(a)) * e + d * (-.045 + .078 * q) + top * (.010 * q))
+            for i in range(nu):
+                for j in range(nv): q = i * (nv + 1) + j; fs.append((q, q + 1, q + nv + 2, q + nv + 1))
+            p = mesh("shoulder", vs, fs); fix_normals(p); m = p.modifiers.new("t", "SOLIDIFY"); m.thickness = .0055; apply(p); hold(p, HELM, f"arm.{n}")
+        hold(tube([(L(s, 1.24), .0380, .0380), (L(s, 1.25), .0455, .0455), (L(s, 1.27), .0440, .0440), (L(s, 1.55), .0395, .0395), (L(s, 1.86), .0330, .0355), (L(s, 1.88), .0350, .0375), (L(s, 1.89), .0280, .0310)], 24), HELM, f"fore.{n}")
+        for q in (1.40, 1.76): hold(tube([(L(s, q), .0450 - (q - 1.4) * .021, .0450 - (q - 1.4) * .021), (L(s, q + .035), .0450 - (q - 1.4) * .021, .0450 - (q - 1.4) * .021)], 24), LEATHER, f"fore.{n}")
+        x = s * .092; hold(tube([((x, .012, .085), .040, .050), ((x, .012, .125), .0415, .0475), ((x, .012, .20), .0465, .0505), ((x, .013, .33), .0600, .0680), ((x, .002, .420), .0600, .0665), ((x, .000, .445), .0610, .0680), ((x, .000, .447), .050, .056)], 28), LEATHER, f"shin.{n}")
+        hold(plate(-1.15, 1.15, [((x, -.002, .485), .040, .064), ((x, .000, .455), .062, .072), ((x, .004, .42), .0655, .0735), ((x, .013, .33), .0650, .0745), ((x, .012, .20), .0510, .0565), ((x, .012, .13), .0465, .0545)]), HELM, f"shin.{n}")
+    g = np.linspace(0, 1, 34); spine = [Vector((0, .118 + .030 * math.sin(math.pi * min(1, u * 1.4)), 1.640 - .40 * u)) for u in g]; plait = []
+    for k in range(3): plait.append(tube([(p + Vector((math.sin(u * 30 + k * 2.094) * .017, math.sin(u * 60 + k * 4.19) * .008, 0)) * (1 - .45 * u), .0165 * (1 - .45 * u), .0135 * (1 - .45 * u)) for p, u in zip(spine, g)], 8))
+    plait += [tube([(spine[-1] + Vector((0, 0, .008)), .012, .012), (spine[-1] - Vector((0, 0, .05)), .013, .010), (spine[-1] - Vector((0, 0, .10)), .003, .003)], 10)]; hair = join(plait, "braid"); paint(hair, BRAID); w = np.zeros((len(hair.data.vertices), 2))
+    for v in hair.data.vertices: k = min(1, max(0, (v.co.z - 1.40) / .20)); w[v.index] = [k, 1 - k]
+    set_weights(hair, ["head", "chest"], w); out.append((hair, None)); hold(tube([(spine[-1] + Vector((0, 0, .012)), .0145, .0135), (spine[-1] - Vector((0, 0, .008)), .0145, .0135)], 12), HELM, "chest"); return out
+
+
+def swing(ob, z0, over, most=1.0):
+    """Hang something from the hips on the three bones that a coat swings on."""
+    w = np.zeros((len(ob.data.vertices), 4))
+    for v in ob.data.vertices:
+        k = most * min(1, max(0, (z0 - v.co.z) / over)); a = math.atan2(v.co.y, v.co.x); back = max(0, math.sin(a)) ** 2; left = 1 / (1 + math.exp(-v.co.x * 30)); w[v.index] = [k * (1 - back) * left, k * (1 - back) * (1 - left), k * back, 1 - k]
+    set_weights(ob, ["tail.L", "tail.R", "tail.B", "hips"], w)
+
+
 def dress(name, rigob, seed):
+    import stars
+    if name in stars.STARS: return stars.dress(name, rigob, seed)
     shape, top, bottoms, head, foot = WARDROBE[name]; lead = name == "artist"; masked = lead or name.startswith("dancer")
     b = body(shape, (False, True)); skin(b, rigob); soften(b, 3); u, l = upper(top, shape, seed), lower(bottoms, shape, seed + 3); paint(b, SKIN); worn = []
     pin_u = lambda c: 1.0 if (abs(c.x) < .16 and c.z > 1.44) else (.9 if abs(c.x) > .47 and top != "tee" else (.6 if top in ("hoodie", "bomber") and c.z < .95 and abs(c.x) < .28 else (.35 if c.z > 1.36 and abs(c.x) < .26 else 0)))
@@ -402,6 +458,12 @@ def dress(name, rigob, seed):
         paint(t, COAT); set_weights(t, names, w); worn.append(t)
         belt = tube([((0, .008, .965), .190, .148), ((0, .008, .968), .203, .160), ((0, .006, 1.030), .200, .156), ((0, .006, 1.033), .186, .144)], 48); paint(belt, HAT); skin(belt, rigob, rigid="hips")
         buckle = box((0, -.156, .999), (.085, .018, .050), bevel=.006); paint(buckle, TRIM); skin(buckle, rigob, rigid="hips"); worn += [belt, buckle]
+    if name.startswith("dancer"):
+        def gone(ob, where): bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if where(v.co)], context="VERTS"); bm.to_mesh(ob.data); bm.free()
+        gone(l, lambda c: c.z < .40); gone(u, lambda c: abs(c.x) > .30 and (c - L(1 if c.x > 0 else -1, 0)).length > R.SH + R.EL * .32)
+        for o, bone in legion(name == "dancer2"):
+            if bone: skin(o, rigob, rigid=bone)
+            worn.append(o)
     h = helmet({"artist": "high", "dancer": "low"}.get(name, "across")) if head == "helmet" else headwear(head)
     if h: skin(h, rigob, rigid="head"); worn.append(h)
     if head == "hood":

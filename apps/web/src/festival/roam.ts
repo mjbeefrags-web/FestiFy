@@ -34,6 +34,13 @@ export function roam(section: Section, beat: number, seed: number): At {
   return STOP[list[mod(k, list.length)]];
 }
 
+/** Where the other one goes when two of them share a song: across the stage from the first, until the chorus brings them together. */
+export function beside(hero: At, which: number, together: boolean): At {
+  const s = (hero.x > 0.3 ? -1 : 1) * (which ? -1 : 1);
+  if (hero.z > 7) return which ? { x: -5, z: 5 } : { x: together ? 0.9 : 5, z: together && hero.z < 30 ? hero.z - 5.5 > 7 ? hero.z - 4 : 5.4 : 5.2 };
+  return stepAside(together ? { x: clamp(hero.x + s * 2.3, -10.4, 10.4), z: clamp(hero.z - 0.4, -1, 6) } : { x: clamp(which ? -hero.x * 0.4 - 1.5 : -hero.x, -9.8, 9.8), z: which ? 1.4 : clamp(6.2 - hero.z * 0.35, 1, 5.6) }, hero, 2);
+}
+
 /** The next step of the way there: the deck and the runway only meet in the middle. */
 export function way(from: At, to: At): At {
   const out = from.z <= 6.7 && to.z > 7, back = from.z > 6.7 && to.z <= 6.7;
@@ -45,6 +52,8 @@ export function way(from: At, to: At): At {
 // ------------------------------------------------------------------ the crews
 
 export const CREWS = 3;
+/** Metres a beat when every step lands on one: their run is two steps in two beats. */
+export const STRIDE = 1.64;
 /** Beats between one crew leaving and the next. */
 export const TURN = 8;
 /** Four places and three crews: somebody can always go to the empty one. */
@@ -107,7 +116,7 @@ export function crewAt(i: number, n: number, beat: number): CrewSpot {
   if (k < 0) { const p = trip(c, size, 0)[m].pts[0]; return { ...p, face: face(row.from, p), going: false }; }
   const all = trip(c, size, k), { pts, wait, length } = all[m], end = pts[pts.length - 1], home = { ...end, face: face(row.to, end), going: false };
   if (turn % CREWS !== c) return home;
-  let d = (b - turn * TURN) * Math.max(2.2, Math.max(...all.map((t) => t.wait + t.length)) / (TURN - 0.4)) - wait;
+  let d = (b - turn * TURN) * Math.max(STRIDE, Math.max(...all.map((t) => t.wait + t.length)) / (TURN - 0.4)) - wait;
   if (d <= 0) return { ...pts[0], face: face(row.from, pts[0]), going: false };
   if (d >= length) return home;
   let j = 0; while (j < pts.length - 2 && d > dist(pts[j], pts[j + 1])) { d -= dist(pts[j], pts[j + 1]); j++; }

@@ -28,24 +28,32 @@ const DISCOVER = [
   { to: "/shelf/esoteric", label: "Esoteric", icon: "moon" },
 ];
 
+const RAIL = "chill.sidebar";
+
+/** A rail of covers, or the names with them. */
 export function Sidebar() {
+  const [wide, setWide] = useState(() => localStorage.getItem(RAIL) === "wide");
+  const flip = () => { localStorage.setItem(RAIL, wide ? "rail" : "wide"); setWide(!wide); };
   const { data } = useLibrary();
   const system = useSystem();
   return (
-    <nav className="sidebar" aria-label="Main">
+    <nav className="sidebar" aria-label="Main" data-rail={wide ? undefined : ""}>
       <Link className="brand" to="/">
         <Icon name="logo" className="brandMark" />
         <span className="brandName">Festi</span>
       </Link>
       <div className="nav">
         {NAV.map((n) => (
-          <NavLink key={n.to} to={n.to} end={n.end} className="navLink"><Icon name={n.icon} />{n.label}</NavLink>
+          <NavLink key={n.to} to={n.to} end={n.end} className="navLink" title={wide ? undefined : n.label}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
         ))}
       </div>
+      <button className="navLink railBtn" type="button" aria-expanded={wide} onClick={flip} title={wide ? undefined : "Show names"}>
+        <Icon name={wide ? "chev-left" : "chev-right"} /><span>Only covers</span>
+      </button>
       <div className="nav navDiscover">
         <span className="navGroupLabel">Discover</span>
         {DISCOVER.map((n) => (
-          <NavLink key={n.to} to={n.to} className="navLink"><Icon name={n.icon} />{n.label}</NavLink>
+          <NavLink key={n.to} to={n.to} className="navLink" title={wide ? undefined : n.label}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
         ))}
       </div>
       <div className="libraryHead">
@@ -55,13 +63,13 @@ export function Sidebar() {
         </button>
       </div>
       <div className="libraryScroll">
-        <NavLink className="libItem" to="/liked">
+        <NavLink className="libItem" to="/liked" title={wide ? undefined : "Liked songs"}>
           <span className="libArt likedArt"><Icon name="heart-fill" /></span>
           <span className="libMeta"><span className="libName">Liked songs</span>
             <span className="libSub">{plural(data?.liked_count ?? 0, "song")}</span></span>
         </NavLink>
         {data?.playlists.map((p) => (
-          <NavLink key={`p${p.id}`} className="libItem" to={`/playlist/${p.id}`}
+          <NavLink key={`p${p.id}`} className="libItem" to={`/playlist/${p.id}`} title={wide ? undefined : p.name}
             onContextMenu={(e) => { e.preventDefault(); openMenu(playlistMenu(p), { x: e.clientX, y: e.clientY }); }}>
             <Mosaic covers={p.covers.slice(0, 1)} className="libArt playlistArt" />
             <span className="libMeta"><span className="libName">{p.name}</span>
@@ -69,7 +77,7 @@ export function Sidebar() {
           </NavLink>
         ))}
         {data?.albums.map((a) => (
-          <NavLink key={`a${a.id}`} className="libItem" to={`/album/${a.id}`}
+          <NavLink key={`a${a.id}`} className="libItem" to={`/album/${a.id}`} title={wide ? undefined : a.title}
             onContextMenu={(e) => { e.preventDefault(); openMenu(albumMenu(a), { x: e.clientX, y: e.clientY }); }}>
             <span className="libArt"><Art src={a.art} name={a.title} /></span>
             <span className="libMeta"><span className="libName">{a.title}</span>
@@ -78,12 +86,12 @@ export function Sidebar() {
         ))}
       </div>
       <div className="sidebarFoot">
-        <NavLink className="navLink" to="/sound"><Icon name="waves" />Sound</NavLink>
-        <NavLink className="navLink" to="/settings">
-          <Icon name={isDesktop ? "windows" : "phone"} />{isDesktop ? "Settings" : "Devices & settings"}
+        <NavLink className="navLink" to="/sound" title={wide ? undefined : "Sound"}><Icon name="waves" /><span>Sound</span></NavLink>
+        <NavLink className="navLink" to="/settings" title={wide ? undefined : "Settings"}>
+          <Icon name={isDesktop ? "windows" : "phone"} /><span>{isDesktop ? "Settings" : "Devices & settings"}</span>
         </NavLink>
         {system.data?.feedback !== false && (
-          <NavLink className="navLink" to="/suggest"><Icon name="bulb" />Suggest a feature</NavLink>
+          <NavLink className="navLink" to="/suggest" title={wide ? undefined : "Suggest a feature"}><Icon name="bulb" /><span>Suggest a feature</span></NavLink>
         )}
       </div>
     </nav>

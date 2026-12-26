@@ -13,18 +13,20 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.3.0",
+  version: "3.4.0",
   slides: [
-    { art: "hello", title: "Play a whole album as one show",
-      say: "Hey, it's Nova. Open an album and press Play as a show. It runs from the first song to the last, with an opening, a peak and a bow at the end. Every song on the album gets its own moves." },
-    { art: "pit", title: "Seven ways off the stage",
-      say: "Flips, cannonballs, backwards. People leave the stage in seven different ways now, and the singer jumps in too, gets carried by the crowd and climbs back up." },
-    { art: "portal", title: "Rage, then something softer",
-      say: "Songs swing between rage and euphoria, and the colours, the crowd and the cameras follow. The singer roams the stage, the dancers work in three crews, and once in a while a black hole opens." },
-    { art: "shelf", title: "More to play",
-      say: "Artists have their own page with their top ten songs, and Made for you has shelves picked because of what you listened to." },
-    { art: "tune", title: "Set it off yourself", rows: ["Stage dive", "Singer jumps in", "Black hole", "Fireworks"],
-      say: "The sparkle button in the festival sets things off whenever you like. We also fixed a bug where only the first song you played got its full show. See you in there." },
+    { art: "hello", title: "The people on stage have a look now",
+      say: "Hey, it's Nova. Fourteen artists have a figure of their own now, made in Blender like a toy, with their own clothes, colours and moves. When two of them share a song, they share the stage." },
+    { art: "stage", title: "The one in the sky",
+      say: "On some songs a giant stands over the stage. He breaks the buildings, throws a water tank over everybody, stares right at you, and at the end he comes down and a tree grows through the stage." },
+    { art: "portal", title: "Trip out and come back",
+      say: "Somebody's eyes, the big screen, the smoke. Any of them can open and take you into the visuals, and you're always back on the beat." },
+    { art: "pit", title: "Six dancers, one beat",
+      say: "Six dancers in helmets land every shape together, and people get carried right over the crowd. The singer jumps while rapping, climbs the desk and runs into the pit." },
+    { art: "shelf", title: "A new home",
+      say: "Home is made of glass and takes its colours from your music. There are daily mixes, artist radio, and a panel with the song, its words and what's next." },
+    { art: "tune", title: "Set it off yourself", rows: ["Trip out", "Throw something", "On the DJ desk", "Into the pit"],
+      say: "The sparkle button in the festival has new things to set off. See you in there." },
   ],
 };
 

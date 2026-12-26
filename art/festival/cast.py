@@ -13,7 +13,7 @@ import look as K
 HELD = {P.METAL, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE, P.PHONE, P.FLARE, P.FOAM, P.HAMMER, P.FLAG}
 TOYS = (P.FLARE, P.FOAM, P.HAMMER, P.FLAG)
 # who holds what, and how many triangles they get close up, in the middle and far away
-CAST = {"artist": ((15000, 3200), {P.METAL, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE}), "dancer": ((6500, 1500), set()), "dancer2": ((6500, 1500), set())}
+CAST = {"artist": ((15000, 3200), {P.METAL, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE}), "dancer": ((15000, 4200), set()), "dancer2": ((15000, 4200), set())}
 CAST |= {f"fan{i}": ((4600, 850, 170), {P.PHONE, P.JOINT, P.CUP, P.BOTTLE, P.STRAW, P.NEEDLE, *TOYS}) for i in range(1, 7)}
 SCALE = 2.4  # metres a stored coordinate of 1 stands for
 
@@ -102,3 +102,28 @@ def export(here):
     head["rows"] = row; head["poses"] = put(np.concatenate(rows)); lineup.hide_viewport = False; j = json.dumps(head, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4)
     with open(os.path.join(out, "people.pack"), "wb") as f: f.write(gzip.compress(b"FEST" + struct.pack("<I", len(j)) + j + b"".join(blobs), 9, mtime=0))
     print("OUT people.pack", round((size + len(j)) / 1e6, 2), "MB", row, "rows", len(R.NAMES), "bones")
+
+
+# ------------------------------------------------------------------ the performers with songs of their own: one small file each, fetched when one of their songs comes on
+
+def stars(here, cache, names=()):
+    """(Rodeo's two are finer than this and are made in toybox.py.) Only bodies: they bend on the same bones and make the same moves as everybody else, which are in people.pack. The hair and the studs are thinned apart from the cloth, or there would be none left."""
+    import stars as S
+    out = os.path.normpath(os.path.join(here, "..", "..", "apps", "web", "src", "festival", "assets", "stars")); os.makedirs(out, exist_ok=True); rig = R.armature("Rig")
+    groups = [(lambda m: m not in HELD and m not in (P.BRAID, P.STUD), (17000, 4200)), (lambda m: m == P.BRAID, (9000, 2200)), (lambda m: m == P.STUD, (5000, 900)), (lambda m: m == P.METAL, (220, 90)), (lambda m: m == P.BOTTLE, (220, 90))]
+    for name in names or [n for n in S.STARS if n not in ("rodeo", "mind") and os.path.exists(os.path.join(cache, n + ".blend"))]:
+        with bpy.data.libraries.load(os.path.join(cache, name + ".blend")) as (a, b): b.objects = [name]
+        full = b.objects[0]; full.name = "full"; bpy.context.scene.collection.objects.link(full); full.modifiers.clear(); full.parent = None; dye = {**P.PREVIEW, **{m: S.STARS[name]["dye"][k] for m, k in S.DYE.items() if k in S.STARS[name]["dye"]}}
+        blobs, size, head = [], 0, {"scale": SCALE, "dye": [round(c, 4) for m in range(27) for c in dye.get(m, (.02, .02, .02))], "meshes": {}}
+        for k in (0, 1):
+            bits = []
+            for keep, want in groups:
+                part = only(full, "part", keep); n = sum(len(q.vertices) - 2 for q in part.data.polygons)
+                if n: bits.append(repaint(P.thin(part, min(n, want[k]), "thin"), part))
+                P.drop(part)
+            o = P.join(bits, f"{name}.{k}"); d = packed(o); m = head["meshes"][str(k)] = {"vertices": len(d["position"]), "indices": len(d["index"])}
+            for key, v in d.items(): b = v.tobytes(); m[key] = size; b += b"\0" * (-len(b) % 4); blobs.append(b); size += len(b)
+            P.drop(o)
+        P.drop(full); j = json.dumps(head, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); file = os.path.join(out, name + ".pack")
+        with open(file, "wb") as f: f.write(gzip.compress(b"FEST" + struct.pack("<I", len(j)) + j + b"".join(blobs), 9, mtime=0))
+        print("OUT", name, [(m["vertices"], m["indices"] // 3) for m in head["meshes"].values()], round(os.path.getsize(file) / 1e3), "KB")

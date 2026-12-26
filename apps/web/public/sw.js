@@ -4,7 +4,7 @@
  * - Songs saved for offline live in the "chill-offline" cache (the page adds them);
  *   we answer Range requests from that cache so seeking works without a network.
  */
-const SHELL = "chill-shell-v3";
+const SHELL = "chill-shell-v4";
 const DATA = "chill-data-v3";
 const ART = "chill-art-v2";
 const OFFLINE = "chill-offline";

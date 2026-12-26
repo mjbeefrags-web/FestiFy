@@ -9,21 +9,30 @@ const TALL = 2048;
 export const SKIN = /* glsl */ `
   attribute vec4 aBone; attribute vec4 aWeight; attribute vec4 aPaint;
   uniform highp isampler2D uPoses; uniform vec3 uFit; /* metres, metres of shift, bones */
+  #ifdef SCULPT
+  mat3 turn;  /* after posed(): how that point has been turned. What the picture says about a surface has to turn with it */
+  #endif
   vec3 turned(vec4 q, vec3 v) { vec3 t = 2.0 * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
   void posed(float row, vec3 p, vec3 n, out vec3 P, out vec3 N) {
     int r = int(row); float f = row - float(r); int wide = int(uFit.z) * 2;
     ivec2 a = ivec2((r / ${TALL}) * wide, r % ${TALL}), b = ivec2(((r + 1) / ${TALL}) * wide, (r + 1) % ${TALL});
     P = vec3(0.0); N = vec3(0.0); float sum = 0.0;
+    #ifdef SCULPT
+    turn = mat3(0.0);
+    #endif
     for (int i = 0; i < JOINTS; i++) {
       float w = aWeight[i]; if (w < 0.004) continue; int k = int(aBone[i] + 0.5) * 2; sum += w;
       vec4 q = normalize(mix(vec4(texelFetch(uPoses, a + ivec2(k, 0), 0)), vec4(texelFetch(uPoses, b + ivec2(k, 0), 0)), f));
       vec3 t = mix(vec3(texelFetch(uPoses, a + ivec2(k + 1, 0), 0).xyz), vec3(texelFetch(uPoses, b + ivec2(k + 1, 0), 0).xyz), f) * (uFit.y / 32767.0);
       P += w * (turned(q, p) + t); N += w * turned(q, n);
+      #ifdef SCULPT
+      turn += w * mat3(turned(q, vec3(1.0, 0.0, 0.0)), turned(q, vec3(0.0, 1.0, 0.0)), turned(q, vec3(0.0, 0.0, 1.0)));
+      #endif
     }
     P /= sum; N /= sum;
   }
   /* Things in people's hands: only the one they are using. */
-  bool dropped(float mat, float hold) { bool thing = mat == 7.0 || (mat > 8.5 && mat < 13.5) || mat == 16.0 || mat > 18.5; return thing && abs(mat - hold) > 0.5; }`;
+  bool dropped(float mat, float hold) { bool thing = mat == 7.0 || (mat > 8.5 && mat < 13.5) || mat == 16.0 || (mat > 18.5 && mat < 22.5); return thing && abs(mat - hold) > 0.5; }`;
 
 /** What each material looks like before any light falls on it. */
 export const CLOTH = /* glsl */ `
@@ -65,5 +74,6 @@ export function bodyOf(s: Shape): THREE.InstancedBufferGeometry {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(s.position, 4, true)); g.setAttribute("normal", new THREE.BufferAttribute(s.normal, 4, true));
   g.setAttribute("aBone", new THREE.BufferAttribute(s.bone, 4)); g.setAttribute("aWeight", new THREE.BufferAttribute(s.weight, 4, true)); g.setAttribute("aPaint", new THREE.BufferAttribute(s.paint, 4));
+  if (s.uv) g.setAttribute("aSheet", new THREE.BufferAttribute(s.uv, 2, true));
   g.setIndex(new THREE.BufferAttribute(s.index, 1)); g.instanceCount = 0; return g;
 }

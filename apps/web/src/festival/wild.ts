@@ -1,4 +1,4 @@
-/** The things nobody planned: flares, flags, inflatables, water, smoke rings. Cheap props that come out of a drawer and go back in. */
+/** The things nobody planned: flares, flags, inflatables, glowing balls, smoke rings. Cheap props that come out of a drawer and go back in. */
 import * as THREE from "three";
 import type { Palette } from "./fixtures";
 import type { Particles } from "./particles";
@@ -16,6 +16,7 @@ export class Wild {
   readonly group = new THREE.Group();
   private flag: THREE.Mesh; private flagU: Record<string, THREE.IUniform>; private pole: THREE.Mesh; private flagFor = 0; private up = 0;
   private balls: Ball[] = []; private ballsFor = 0;
+  private thrown: Ball[] = []; private next = 0; private lit: THREE.MeshBasicMaterial[] = []; private shine: THREE.Sprite[] = [];
   private flares: { x: number; z: number; left: number }[] = []; private light: THREE.Sprite; private flareLight = 0;
   private rings: { mesh: THREE.Mesh; age: number }[] = [];
   /** Seconds of searchlight left. */
@@ -32,9 +33,22 @@ export class Wild {
       const mesh = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: { uC: { value: col }, uL: this.flagU.uLevel }, vertexShader: "varying vec3 vN; varying vec3 vP; void main() { vN = normalize(mat3(modelMatrix) * normal); vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform vec3 uC; uniform float uL; varying vec3 vN; varying vec3 vP; void main() { float s = step(0.5, fract(atan(vP.x, vP.z) * 0.9549)); vec3 c = mix(uC, vec3(0.8), s) * (0.12 + 0.6 * max(0.0, dot(vN, normalize(vec3(0.1, 0.6, -0.8)))) + 0.25 * max(0.0, vN.y)); gl_FragColor = vec4(c * uL, 1.0); }" }));
       mesh.scale.setScalar(0.6 + (i % 3) * 0.45); mesh.visible = false; this.group.add(mesh); this.balls.push({ mesh, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
     }
-    this.light = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xff2a18, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    for (let i = 0; i < 14; i++) { // what he throws to them
+      const mat = new THREE.MeshBasicMaterial(), mesh = new THREE.Mesh(ball, mat), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(5); mesh.add(glow);
+      mesh.scale.setScalar(0.17); mesh.visible = false; this.group.add(mesh); this.lit.push(mat); this.shine.push(glow); this.thrown.push({ mesh, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
+    }
+    this.colours = [pal.a, pal.b, pal.c]; this.light = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: 0xff2a18, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.light.scale.setScalar(13); this.group.add(this.light);
     for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 8, 48), new THREE.MeshBasicMaterial({ color: 0xb8bcd0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.visible = false; this.group.add(m); this.rings.push({ mesh: m, age: 9 }); }
+  }
+
+  private colours: THREE.Color[];
+  /** One in his hand, before it goes. */
+  hold(at: { x: number; y: number; z: number } | null): void { const b = this.thrown[this.next]; if (at) { Object.assign(b, at); b.vy = 0; b.mesh.position.set(at.x, at.y, at.z); b.mesh.visible = true; (b.mesh.children[0] as THREE.Sprite).scale.setScalar(2.4); this.held = true; } else if (this.held) { this.held = false; b.mesh.visible = false; } }
+  private held = false;
+  /** Gone: out over their heads, from here, that way. */
+  toss(at: { x: number; y: number; z: number }, face: number, n = 3): void {
+    for (let i = 0; i < n; i++) { const b = this.thrown[this.next], a = face + (i - (n - 1) / 2) * 0.42 + (Math.random() - 0.5) * 0.12, v = 9.5 + Math.random() * 5; this.next = (this.next + 1) % this.thrown.length; Object.assign(b, at); b.vx = Math.sin(a) * v; b.vz = Math.cos(a) * v; b.vy = 6.5 + Math.random() * 2; b.mesh.visible = true; (b.mesh.children[0] as THREE.Sprite).scale.setScalar(5); } this.held = false;
   }
 
   /** Where the red light is and how strong, so the crowd round it glows too. */
@@ -46,7 +60,6 @@ export class Wild {
       case "flare": this.flares.push({ x: side * (7 + r(2) * 14), z: 20 + r(3) * 22, left: 11 }); break;
       case "flag": this.flagFor = 13; this.flag.position.set(side * (8 + r(2) * 8), 5.4, 27 + r(3) * 12); this.pole.position.set(this.flag.position.x, 3.6, this.flag.position.z); break;
       case "balls": this.ballsFor = 18; this.balls.forEach((b, i) => { b.x = side * (6 + i * 2.2); b.z = 58 - i * 2; b.y = 4 + i; b.vx = (r(i + 4) - 0.5) * 4; b.vy = 5; b.vz = -2.2 - r(i + 20) * 1.6; b.mesh.visible = true; }); break;
-      case "water": for (let i = 0; i < 260; i++) { const a = r(2) * 2 - 1 + (Math.random() - 0.5) * 0.7, v = 7 + Math.random() * 5; this.particles.spawn({ x: side * 9 + Math.random(), y: 2.2, z: 17 + Math.random(), vx: a * 4 + (Math.random() - 0.5) * 3, vy: v, vz: (Math.random() - 0.3) * 6, r: 0.65, g: 0.78, b: 1, life: 1.5 + Math.random() * 0.8, size: 0.09 + Math.random() * 0.1, gravity: 9.8, drag: 0.3 }); } break;
       case "ring": { const o = this.rings.reduce((a, b) => (b.age > a.age ? b : a)); o.age = 0; o.mesh.position.set(0, 7, 5); break; }
       case "search": this.search = 7; break;
     }
@@ -66,6 +79,11 @@ export class Wild {
         b.mesh.visible = this.ballsFor > 0 && b.z > 13;
       }
     }
+    this.thrown.forEach((b, i) => {
+      const c = this.colours[i % 3], k = 0.55 + o.kick * 0.7; this.lit[i].color.copy(c).multiplyScalar(1.3 * k).addScalar(0.12); (this.shine[i].material as THREE.SpriteMaterial).color.copy(c).multiplyScalar(0.26 * k); if (!b.mesh.visible || (this.held && i === this.next)) return;
+      b.vy -= 8.5 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.z > 10.5 && b.y < 2.35 && b.vy < 0) { b.y = 2.35; b.vy = 3.2 + Math.random() * 3 + o.kick * 1.5; b.vx = b.vx * 0.5 + (Math.random() - 0.5) * 4; b.vz = b.vz * 0.45 + (Math.random() - 0.45) * 3; } // somebody knocks it back up
+      b.mesh.position.set(b.x, b.y, b.z); if (b.y < 0 || b.z > 74 || Math.abs(b.x) > 46) b.mesh.visible = false;
+    });
     let heat = 0;
     for (const f of this.flares) {
       f.left -= dt; const on = Math.min(1, f.left / 2) * Math.min(1, (11 - f.left) * 2); heat = Math.max(heat, on);

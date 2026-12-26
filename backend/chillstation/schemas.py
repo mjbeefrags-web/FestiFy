@@ -438,11 +438,22 @@ class Because(BaseModel):
     songs: list[TrackOut]
 
 
+class Station(BaseModel):
+    """Radio that starts from an artist. Play `seed`, then keep asking `/recommend/next`."""
+
+    artist: str
+    seed: int
+    also: list[str]
+    art: list[str]
+
+
 class RecommendOut(BaseModel):
     has_taste: bool
     songs: list[TrackOut]
     mixes: list[Mix]
     because: list[Because] = []
+    daily: list[Mix] = []
+    stations: list[Station] = []
 
 
 class NewFrom(BaseModel):

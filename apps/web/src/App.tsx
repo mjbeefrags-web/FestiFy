@@ -189,6 +189,7 @@ function useKeyboard() {
         case "s": s.toggleShuffle(); break;
         case "r": s.cycleRepeat(); break;
         case "q": s.togglePanel("queue"); break;
+        case "n": s.togglePanel("now"); break;
         case "y": s.togglePanel("lyrics"); break;
         case "f": if (s.current) { if (!s.stage) localStorage.setItem("chill.stage", "festival"); s.setStage(!s.stage); } break;
         case "Escape": if (s.stage) s.setStage(false); else if (s.panel) s.setPanel(null); break;

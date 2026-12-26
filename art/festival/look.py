@@ -1,23 +1,26 @@
 """Preview materials, lights and contact sheets, so a change can be judged without opening Festi."""
 import math
+import os
 import bpy
 import numpy as np
 from mathutils import Vector
 import people as P
 
 
-def material():
+def material(sheet="rodeo"):
     m = bpy.data.materials.get("People") or bpy.data.materials.new("People"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     a = nt.nodes.new("ShaderNodeAttribute"); a.attribute_name = "mat"
-    dv = nt.nodes.new("ShaderNodeMath"); dv.operation = "MULTIPLY_ADD"; dv.inputs[1].default_value = 1 / 23; dv.inputs[2].default_value = .5 / 23
+    dv = nt.nodes.new("ShaderNodeMath"); dv.operation = "MULTIPLY_ADD"; n_ = len(P.PREVIEW); dv.inputs[1].default_value = 1 / n_; dv.inputs[2].default_value = .5 / n_
     r = nt.nodes.new("ShaderNodeValToRGB"); r.color_ramp.interpolation = "CONSTANT"; e = r.color_ramp.elements
     while len(e) > 1: e.remove(e[-1])
     e[0].position = 0; e[0].color = (*P.PREVIEW[0], 1)
-    for k in range(1, 23): n = e.new(k / 23); n.color = (*P.PREVIEW[k], 1)
+    for k in range(1, n_): n = e.new(k / n_); n.color = (*P.PREVIEW[k], 1)
     o = nt.nodes.new("ShaderNodeAttribute"); o.attribute_name = "ao"
     mul = nt.nodes.new("ShaderNodeVectorMath"); mul.operation = "SCALE"
     b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Roughness"].default_value = .75; out = nt.nodes.new("ShaderNodeOutputMaterial")
-    nt.links.new(a.outputs["Fac"], dv.inputs[0]); nt.links.new(dv.outputs[0], r.inputs[0]); nt.links.new(r.outputs[0], mul.inputs[0]); nt.links.new(o.outputs["Fac"], mul.inputs["Scale"]); nt.links.new(mul.outputs[0], b.inputs["Base Color"]); nt.links.new(b.outputs[0], out.inputs[0]); return m
+    nt.links.new(a.outputs["Fac"], dv.inputs[0]); nt.links.new(dv.outputs[0], r.inputs[0]); art = nt.nodes.new("ShaderNodeTexImage"); art.image = bpy.data.images.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "textures", sheet + ".png"), check_existing=True); uv = nt.nodes.new("ShaderNodeUVMap"); uv.uv_map = "art"
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; nt.links.new(uv.outputs[0], art.inputs[0]); nt.links.new(art.outputs["Alpha"], mix.inputs["Factor"]); nt.links.new(r.outputs[0], mix.inputs[6]); nt.links.new(art.outputs[0], mix.inputs[7])
+    nt.links.new(mix.outputs[2], mul.inputs[0]); nt.links.new(o.outputs["Fac"], mul.inputs["Scale"]); nt.links.new(mul.outputs[0], b.inputs["Base Color"]); nt.links.new(b.outputs[0], out.inputs[0]); return m
 
 
 def studio(cam=(0, -6, 1.5), at=(0, 0, .95), lens=50, size=(1600, 900)):

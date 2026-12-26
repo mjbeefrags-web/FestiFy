@@ -1,9 +1,12 @@
 /** Thirty places to shoot a live show from. Each is a function of how long the shot has been up, so a cut is just a name. Pure. */
+import { BEHIND, LETS_GO, tankAt } from "./hurl";
+import type { Duel } from "../show/duel";
 import type { ShotId } from "../show/plan";
 import { PIT } from "./body";
+import { LANDS, TREE } from "./marks";
 import { EDGE, heading, jumpAt, type JumpId, landsAt, type Leap, plunge, plungeLands, WAYS } from "./jumps";
 
-export interface CamCtx { since: number; beat: number; phase: number; energy: number; hero: { x: number; y: number; z: number; face?: number }; seed: number; gentle: boolean; /** Phone held upright. */ tall: boolean; /** Where one of the crews is dancing. */ crew?: { x: number; z: number } }
+export interface CamCtx { since: number; beat: number; phase: number; energy: number; hero: { x: number; y: number; z: number; face?: number }; seed: number; gentle: boolean; /** Phone held upright. */ tall: boolean; /** Where one of the crews is dancing. */ crew?: { x: number; z: number }; /** The middle of them all, when they are dancing as one. */ line?: { x: number; z: number } | null }
 type V3 = [number, number, number];
 export interface View { pos: V3; look: V3; fov: number; roll: number; /** Metres of handheld wobble. */ shake: number; /** 0..1 barrel bend, for wide glass. */ fish: number; /** Stands among the crowd, so they make room. */ among: boolean }
 
@@ -57,12 +60,55 @@ function angle(shot: ShotId, c: CamCtx): View {
     case "toys": return v([(9.5 - Math.min(t, 12) * 0.25 * s) * flip, 3, 10.4], [(8.5 - Math.min(t, 12) * 0.25 * s) * flip, 1.95, 20], 54, { shake: 0.035 });
     case "surfcam": return v([(13 + Math.sin(t * 0.6) * 1.2 * s) * flip, 2.5 + Math.sin(t * 1.7) * 0.1, 42 - Math.min(t, 11) * 2.1 * s], [0, 9, 0], 82, { shake: 0.06, roll: Math.sin(t * 0.8) * 0.13 });
     // --- one of the crews, near enough to see what they are doing that the others aren't
-    case "crew": { const q = c.crew ?? { x: -7, z: 2.4 }, o = q.x > 3 ? -1 : q.x < -3 ? 1 : flip, a = (0.26 + t * 0.03 * s) * o; return v([q.x + Math.sin(a) * 7, 3.8, q.z + Math.cos(a) * 7], [q.x, 3.35, q.z], 50, { shake: 0.035 }); }
+    case "crew": if (c.line) { const l = c.line, x = (-3.4 + Math.min(t, 12) * 0.62 * s) * flip; return v([l.x + x, 3.0 + 0.3 * Math.sin(t * 0.5) * s, l.z + 6.4], [l.x + x * 0.25, 3.35, l.z], 58, { shake: 0.03 }); } // all six, along the front of them
+    { const q = c.crew ?? { x: -7, z: 2.4 }, o = q.x > 3 ? -1 : q.x < -3 ? 1 : flip, a = (0.26 + t * 0.03 * s) * o; return v([q.x + Math.sin(a) * 7, 3.8, q.z + Math.cos(a) * 7], [q.x, 3.35, q.z], 50, { shake: 0.035 }); }
   }
 }
 
+/** About where his hands are when he lets go. */
+const HANDS = { x: 0, y: 25, z: -24 };
+
+/** The last drop, four beats each: whoever grows, whoever raps, whoever is down there. */
+const TOUR = ["raps", "roots", "stare", "party", "raps", "trunk", "party", "raps", "under", "party", "branches", "raps", "flowers", "party", "raps", "all"] as const;
+/** The fight and how it ends: from low in the crowd so that both of them are in it, close on him as he goes, wide for the tree. null: the show's own cameras. */
+export function duelShot(d: Duel, beat: number, hero: { x: number; y: number; z: number; face: number }, gentle: boolean): (View & { id: string }) | null {
+  const v = (id: string, pos: V3, look: V3, fov: number, shake = 0.02, roll = 0) => ({ id, pos, look, fov, roll: gentle ? 0 : roll, shake: gentle ? 0 : shake, fish: 0, among: false }), k = Math.floor(beat / 8 + 1e-6), u = beat / 8 - k, side = k % 2 ? 1 : -1, s = gentle ? 0.3 : 1;
+  if (d.phase === "trance") return v("trance", [hero.x + 1.5 - d.eyes * 0.5 * s, hero.y + 1.5, hero.z + 4.6 - d.eyes * 1.7 * s], [hero.x - 0.1, hero.y + 1.75, hero.z], 44, 0.015, 0.09);
+  if (d.phase === "clap" && side > 0) return v("clap, from his feet", [hero.x + 2.6, 2.9, hero.z + 6.4 - u * 0.8 * s], [hero.x - 1.6, 7.6, -8], 84, 0.03, -0.04);
+  if (d.phase === "clap") return v("clap", [2.6, 2.9, 25 - u * 2 * s], [0, 12.5, -8], 72, 0.02);
+  if (d.phase === "down") { const q = d.down, m = (a: number, b: number) => a + (b - a) * q; return v("he comes down", [m(3.5, 5.6), m(3.4, 4.6), m(21, 11.5)], [m(0, 1.4), m(17, 3.9), m(-24, 3)], m(70, 46), 0.03 + 0.03 * q); }
+  if (d.phase === "raps") {                                                                                            // him with the microphone, a part of the tree, the party, and round again: always the part that is growing just then
+    const w = d.since / 4 - Math.floor(d.since / 4), n = Math.min(TOUR.length - 1, Math.floor((Math.floor(d.since / 4 + 1e-6) * 4 / Math.max(1, d.since)) * d.through * TOUR.length + 1e-3)), X = TREE.x, Z = TREE.z, go = w * s, what = TOUR[n], on = (id: string, a: number, r: number, y: number, look: V3, fov: number) => v(id, [X + Math.sin(a) * r, y, Z + Math.cos(a) * r], look, fov, 0.02);
+    if (what === "party") return null;
+    if (what === "roots") return on("the roots", -1.05 + go * 0.55, 5.0 - go * 0.6, 2.75, [X - 0.9 + go * 0.8, 2.5, Z + 0.4], 50);
+    if (what === "stare") return v("the two of them", [LANDS.x + 1.5, 4.3, LANDS.z + 2.6 + go * 0.4], [hero.x - 0.1, 3.75, hero.z], 40, 0.02);
+    if (what === "trunk") return on("up the trunk", 0.9 - go * 1.3, 4.6, 3.4 + go * 3.4, [X, 4.4 + go * 3.4, Z], 56);
+    if (what === "branches") return on("the branches", -0.7 + go * 0.8, 7.6, 9.6 + go * 1.4, [X + 0.6, 9.2, Z], 58);
+    if (what === "under") return on("the branches from under them", 0.5 + go * 0.5, 3.4, 3.4, [X + 0.4, 9.5, Z - 0.6], 74);
+    if (what === "flowers") return on("in among the flowers", 1.0 - go * 0.7, 4.7, 11.4 - go * 0.9, [X + 1.4, 10.4, Z + 0.8], 44);
+    if (what === "all") return v("all of it", [9 - go * 5, 5.5 + go * 3.5, 15 + go * 9], [0.4, 7.6, -1], 58, 0.02);
+    const e = n / TOUR.length; return v(`the big one raps ${n}`, [LANDS.x - 1.5 + e * 3.2 + go * 0.5, 3.0 + e * 0.6, LANDS.z + 4.0 - go * 0.5], [LANDS.x - 0.3, 3.9 + (n % 3) * 0.35, LANDS.z - 0.6], 44 + (n % 3) * 9, 0.05);
+  }
+  if (d.phase === "merged" && d.up > 0) return v("one", [6.4 - d.since * 0.3 * s, 4.4, 12.5], [0.4, 4.4, 1], 50, 0.03);
+  if (d.phase === "fight" && !d.hero) {                                                                                // what he does between rounds: every one of these is worth stopping for
+    if (d.giant === "g.stare") return v("he looks at you", [4.5 * side, 9.5, 2 - u * 5 * s], [0, 27 + u * 4.6 * s, -32], 44 - u * 24 * s, 0.012);
+    if (d.giant === "g.whip") return v("his head", [-9 * side, 9.5, -2], [0, 28, -33], 44, 0.05, 0.05 * side);
+    if (d.giant === "g.hurl") { // tearing it off, over his head, and then from underneath as it goes over you
+      if (u * 8 < LETS_GO - 0.35) return v("the tank", [-3, 6.5, 6], [8, 20, -27], 66, 0.03);
+      const p = u * 8, t = tankAt(Math.max(p, LETS_GO), HANDS, HANDS), at: V3 = t.size ? [t.x, t.y, t.z] : [BEHIND.x, 3 + (p - 6.4) * 1.5, BEHIND.z]; return v("over your head", [-8.5, 3.1, 33], at, 74, t.size ? 0.05 : 0.14);
+    }
+    if (d.giant === "g.breathe") return v("he breathes", [12, 6, 24 - u * 3 * s], [0, 14, -20], 66, 0.02);
+  }
+  const four = ((k % 4) + 4) % 4; if (d.phase !== "fight" || four === 3) return null;
+  if (four === 1 && (!d.hero || u >= 0.5)) return null;
+  if (four === 0 || !d.hero) return v("him over all of it", [7 * side - u * 2 * side * s, 3.4, 27 - u * 1.5 * s], [0, 15.5, -20], 72, 0.03, 0.03 * side);
+  if (four === 1 && (d.giant === "g.smash" || d.giant === "g.kick" || d.giant === "g.stamp")) { const o = d.giant === "g.stamp" ? 1 : -1; return v(`through the wall ${o}`, [o * 1.5, 9.5, -5.5], [o * 15.5, 16.5, -32], 74, 0.05, 0.05 * o); }
+  if (four === 1) return v("fight", [hero.x + 3.4 * side, 3.1, hero.z + 9.5 - u * 1.2 * s], [hero.x * 0.4, 11.5, -9], 78, 0.05, 0.05 * side);
+  return v("over his shoulder", [hero.x + 1.7 * side, hero.y + 1.5, hero.z + 4.3], [0, 15, -28], 74, 0.05, -0.05 * side);
+}
+
 /** Things worth dropping the running order for. */
-export interface Moment { /** What the performer has stopped to do. */ acting: string | null; /** Seconds into a stage invasion, or -1. */ invasion: number; /** Somebody on their way off the stage, and how many seconds in. */ leap: { who: Leap; t: number } | null; /** The performer is: how, which side, how many seconds in. */ plunge: { way: JumpId; side: number; t: number } | null; hero: { x: number; y: number; z: number; face: number }; gentle: boolean }
+export interface Moment { /** What the performer has stopped to do. */ acting: string | null; /** Seconds into a stage invasion, or -1. */ invasion: number; /** Somebody on their way off the stage, and how many seconds in. */ leap: { who: Leap; t: number } | null; /** The performer is on the floor with everybody, and for how long. */ pitted?: { x: number; z: number; t: number } | null; /** The performer is: how, which side, how many seconds in. */ plunge: { way: JumpId; side: number; t: number } | null; hero: { x: number; y: number; z: number; face: number }; /** Somebody going over the top of the crowd, and how many seconds in. */ surf?: { x: number; y: number; z: number; t: number } | null; gentle: boolean }
 
 /** Where the camera goes for something nobody planned. null: leave it to the show. */
 export function moment(m: Moment): (View & { /** Changes when the picture cuts. */ id: string }) | null {
@@ -72,8 +118,10 @@ export function moment(m: Moment): (View & { /** Changes when the picture cuts. 
     if (g && t < down + 0.9) return v("plunge", [side * 10.4, 2.8, 14.6], [g.x, g.y + (g.tip ? 0.1 : 1.2), g.z], 46, 0.03);
     if (g && t < down + 6.2) { const a = (t - down) * 0.16 * (m.gentle ? 0 : 1) * side; return v("carried", [h.x - Math.sin(a + 0.4) * 5.2 * side, 5.4, h.z + Math.cos(a + 0.4) * 5.2], [h.x, h.y + 0.2, h.z], 40, 0.03); }
   }
-  if (m.acting === "a.edge") { const o = h.x < 0 ? 1 : -1; return v("a.edge", [h.x + o * 5.6, 2.9, h.z + 2.9], [h.x - o * 0.6, 2.2, h.z + 2.1], 50, 0.04); } // side on: them on one side, every hand in the front row on the other
+  if (m.pitted) { const { x, z, t } = m.pitted, a = 0.5 + t * (m.gentle ? 0.04 : 0.17); return v("in the pit", [x + Math.sin(a) * 3.3, 2.7 + Math.sin(t * 0.8) * 0.2, z + Math.cos(a) * 3.3], [x, 1.45, z], 62, 0.06); } // among them, over their heads
+  if (m.acting === "a.edge") { const o = h.x < 0 ? -1 : 1; return v("a.edge", [h.x + o * 5.6, 2.9, h.z + 2.9], [h.x - o * 0.6, 2.2, h.z + 2.1], 50, 0.04); } // side on: them on one side, every hand in the front row on the other
   if (m.acting === "a.wall") return v("a.wall", [-9.7, 4.5, 4.6], [-13.9, 3.85, 1.25], 44, 0.04);
+  if (m.acting === "a.whip") { const a = h.face - 0.55; return v("a.whip", [h.x + Math.sin(a) * 3.0, h.y + 1.35, h.z + Math.cos(a) * 3.0], [h.x, h.y + 1.86, h.z], 30, 0.03); } // from the photographers' pit, waist up
   if (m.acting) { // a couple of steps in front of them, a little to one side
     const a = h.face + 0.42, r = m.acting === "a.fists" ? 4.2 : 3.1, low = m.acting === "x.needle";
     return v(m.acting, [h.x + Math.sin(a) * r, h.y + (low ? 1.5 : 1.95), h.z + Math.cos(a) * r], [h.x, h.y + (low ? 1.05 : 1.6), h.z], 46, 0.03);
@@ -82,6 +130,7 @@ export function moment(m: Moment): (View & { /** Changes when the picture cuts. 
     const { who, t } = m.leap, g = jumpAt(who, t), land = landsAt(who), e = EDGE[who.from], d = heading(who.from), o = who.from === "sideL" || who.from === "lipL" ? -1 : 1, far = WAYS[who.way].far - 0.6;
     if (g && t > land - WAYS[who.way].air - 1.5 && t < land + 2) return v("leap", [e.x + d[0] * far + d[1] * o * 5, 2.75, e.z + d[1] * far - d[0] * o * 5], [g.x, g.y + (g.tip ? 0.1 : 1.05), g.z], 42, 0.03);
   }
+  if (m.surf && m.surf.t > 0.4 && m.surf.t < 5.6) { const { x, y, z, t } = m.surf, o = x > 0 ? 1 : -1, a = (m.gentle ? 0 : t * 0.13) - 0.15, r = 2.7 - 0.05 * t; return v("over the top", [x + o * Math.cos(a) * r, 2.75 + t * 0.05, z + Math.sin(a) * r + 0.7], [x - o * 0.3, Math.max(1.3, y) + 0.55, z - 0.7], 60, 0.05); } // at the height of the hands, coming round behind them until it is them and the whole stage
   if (m.invasion >= 0.6 && m.invasion < 6.5) return v("over the barrier", [1.2, 4.3, 14.2], [9.5, 2.3, 6.6], 60, 0.04);
   if (m.invasion >= 13.5 && m.invasion < 18) return v("back in", [-1.4, 3.9, 18.5], [-7.6, 3, 8.5], 58, 0.04);
   return null;

@@ -2,6 +2,7 @@
 import { deckAt, FIELD, type Guest, MARK } from "./body";
 import { flight, JUMPS, WAYS } from "./jumps";
 import { crewAt } from "./roam";
+import type { Vibe } from "../show/figures";
 import type { Feeling } from "../show/feeling";
 import type { FormationId } from "../show/plan";
 import { SIGNATURES, type Steps } from "../show/steps";
@@ -18,6 +19,8 @@ export const HOLD: Record<string, number> = {
   "a.march": 7, "a.fold": 7, "a.fling": 7, "a.strut": 7, "a.skip": 7, "a.sky": 7, "a.edge": 7, "a.singwalk": 7, "a.fly": 7, "a.surf": 7,
   ...Object.fromEntries(SIGNATURES.map((m) => [`a.${m}`, 7])),
   "c.flare": 19, "c.foam": 20, "c.hammer": 21, "c.flag": 22,
+  "a.whip": 7, "a.knees": 7, "a.throw": 7, "a.rock": 7, "a.rocket": 7, "a.plant": 7,
+  "a.headshake": 7, "a.swing": 7, "a.duck": 7, "a.hit": 7, "a.shove": 7, "a.trance": -1, "a.slump": -1, "a.toss": -1, "a.pogo": 7, "a.thrash": 7, "a.spit": 7, "a.sprint": 7, "a.coil": 7, "d.mix": -1,
   "x.smoke": 9, "x.drink": 10, "x.line": 12, "x.needle": 13, "c.phone": 16,
 };
 
@@ -67,6 +70,13 @@ export function performs(section: Section, beat: number, rage: number, seed: num
   return lead(section, beat, rage, seed);
 }
 
+/** The same, for somebody with a figure of their own: their own moves, with the song's signature coming back every fourth time. */
+export function theirs(section: Section, beat: number, seed: number, s: Steps, v: Vibe): string {
+  const k = Math.floor(beat / 8 + 1e-6), big = section === "drop" || section === "chorus", list = big ? v.loud : v.easy;
+  if (section === "build") return "a.conduct"; if (big && k % 4 === 3) return `a.${s.signature}`;
+  return list[(((k + seed * 3) % list.length) + list.length) % list.length];
+}
+
 /** 18+ (Settings, off unless somebody turns it on): what goes on backstage, on stage. Where the performer does it, and for how many beats. */
 export const VICE = [
   { move: "x.smoke", x: 0, z: 3, face: 0.2, beats: 16 }, { move: "x.drink", x: 0, z: 3, face: -0.2, beats: 16 },
@@ -99,15 +109,8 @@ export function invader(i: number, seed: number, t: number): Guest | null {
   a -= run; if (a < stay) return g({ ...spot, face: (r(7) - 0.5) * 1.6, clip: PARTY[(i + Math.floor(a / 5)) % PARTY.length] });
   a -= stay; if (a < back) { const u = a / back; return g({ x: spot.x + (out - spot.x) * u, z: spot.z + (6.3 - spot.z) * u, face: toward(out - spot.x, 6.3 - spot.z) }); }
   a -= back; if (a < fly) return flight(j, ledge, over_, a / fly, 1.02);
-  a -= fly; if (a < ride) { const u = a / ride, land = flight(j, ledge, over_, 1, 1.02); return { ...land, x: land.x + side * u * 2.5, y: 1.95, z: land.z + u * 5, tip: WAYS[j].lands, clip: "c.surf", u: 0, face: land.face + side * 0.4 * smooth(u), size: smooth((1 - u) * 5) }; }
+  a -= fly; if (a < ride) { const u = a / ride, land = flight(j, ledge, over_, 1, 1.02); return { ...land, x: land.x + side * u * 2.5, y: 1.95, z: land.z + u * 5, tip: WAYS[j].lands, clip: WAYS[j].lands > 0 ? "c.surf" : "c.belly", u: 0, face: land.face + side * 0.4 * smooth(u), size: smooth((1 - u) * 5) }; }
   return null;
-}
-
-/** Over the top of the crowd toward the stage. w: 0..1 of the way. */
-export function surfer(seed: number, w: number): Guest | null {
-  if (w < 0 || w >= 1) return null;
-  const s = seed % 2 ? 1 : -1;
-  return { x: s * (13 - w * 3) + Math.sin(w * 9) * 1.2, y: 2, z: 44 - w * 31, face: 0.3 + Math.sin(w * 7) * 0.7, tip: 1, clip: "c.surf", u: 0, size: smooth(w * 20) * smooth((1 - w) * 20) };
 }
 
 // ------------------------------------------------------------------ where the dancers stand

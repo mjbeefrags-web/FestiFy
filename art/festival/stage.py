@@ -137,12 +137,10 @@ def everything(which):
         for c in range(6 if ribs else 0):
             top = [15.5, 17.5, 13.2, 14.6, 9.6, 6.8][c]; x, z = s * (31.6 + c * 2.42), -1.5 + (c / 5) ** 2 * 7.5; y = 0
             while y < top: cabinet(x, y + .68, z + .22 * math.sin(c * 5.1 + y * 1.7 + s), 2.36, 1.32, 1.9, -s * (.06 + c * .075)); y += 1.36
-    # --- risers and the desk
+    # --- risers. The booth that stands on the middle one is its own thing: desk.py
     box(0, 3.05, -6.4, 9.4, 1.7, 4.4, DECK, .03); box(0, 3.82, -4.17, 9.2, .07, .06, GLOW); box(0, 2.34, -4.17, 9.2, .05, .06, GLOW)
     for i in range(9): box(-4.4 + i * 1.1, 3.05, -4.17, .10, 1.35, .10, STEEL)
     for s in (-1, 1): box(s * 7.3, 2.65, -6.2, 4.8, .9, 3.8, DECK, .03); box(s * 7.3, 3.02, -4.28, 4.7, .05, .05, GLOW)
-    box(0, 4.45, -5.6, 3.6, 1.05, .9, CASE, .04); box(0, 4.45, -5.13, 3.3, .75, .04, GRILLE); box(0, 4.99, -5.6, 3.7, .05, 1.0, STEEL, .01)
-    for x in (-1.25, -.45, .45, 1.25): box(x, 5.06, -5.62, .62, .10, .62, BLACK, .015); add(P.tube([(V(x, 5.11, -5.58), .22, .22), (V(x, 5.135, -5.58), .22, .22)], 18), STEEL); box(x, 5.13, -5.86, .34, .03, .10, LAMP)
     # --- the wall. It is there to be hit.
     box(-14.65, 4.0, 1.2, .75, 3.6, 3.4, WALL, .09)
     for y in (2.75, 3.95, 5.15): box(-14.25, y, 1.2, .05, .05, 3.2, BLACK)

@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from .. import present
-from ..schemas import Because, DiscoverOut, Mix, NewFrom, RecommendOut, TracksOut
+from ..schemas import Because, DiscoverOut, Mix, NewFrom, RecommendOut, Station, TracksOut
 from ..services import recommend
 from .deps import access, get_db
 
@@ -21,17 +21,20 @@ router = APIRouter(prefix="/recommend", dependencies=[Depends(access)], tags=["r
 def recommendations(session: Session = Depends(get_db)):
     taste = recommend.build_taste(session)
     songs = recommend.recommend_songs(session, limit=30, taste=taste)
-    mixes = [
-        Mix(id=m["id"], title=m["title"], subtitle=m["subtitle"], art=m["art"],
-            tracks=present.tracks_out(m["tracks"]))
-        for m in recommend.mixes(session)
-    ]
+
+    def out(m: dict) -> Mix:
+        return Mix(id=m["id"], title=m["title"], subtitle=m["subtitle"], art=m["art"],
+                   tracks=present.tracks_out(m["tracks"]))
+
     because = [
         Because(track=present.tracks_out([b["track"]])[0], plays=b["plays"], last_played=b["last_played"],
                 songs=present.tracks_out(b["songs"]))
         for b in recommend.because(session)
     ]
-    return RecommendOut(has_taste=taste.has_signal, songs=present.tracks_out(songs), mixes=mixes, because=because)
+    return RecommendOut(
+        has_taste=taste.has_signal, songs=present.tracks_out(songs), because=because,
+        mixes=[out(m) for m in recommend.mixes(session)], daily=[out(m) for m in recommend.daily(session)],
+        stations=[Station(**s) for s in recommend.stations(session)])
 
 
 @router.get("/next", response_model=TracksOut)

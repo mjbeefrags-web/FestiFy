@@ -103,7 +103,7 @@ export class SetPieces {
   }
 
   /** `want`: how much of each idea should be there now (0 = none). */
-  update(o: { t: number; dt: number; beat: number; kick: number; level: number; px: number; calm: boolean; want: Partial<Record<ConceptId, number>>; rise: number; /** The performer is on it. */ aboard: boolean; screens: Screens }): void {
+  update(o: { t: number; dt: number; beat: number; kick: number; level: number; px: number; calm: boolean; want: Partial<Record<ConceptId, number>>; rise: number; /** The performer is on it. */ aboard: boolean; /** The big one is out behind the wall: let everybody see. */ parted?: number; screens: Screens }): void {
     const { dt, want, screens } = o, u = this.u, L = this.level;
     u.uT.value = o.t; u.uB.value = o.beat; u.uKick.value = o.kick; u.uLevel.value = Math.max(0.12, Math.min(1.2, o.level)); u.uPx.value = o.px;
     for (const c of CONCEPTS) { const to = want[c] ?? 0; L[c] += (to - L[c]) * (1 - Math.exp(-dt / (to > L[c] ? (c === "earthquake" || c === "collapse" ? 0.35 : 0.9) : 0.8))); if (L[c] < 0.004 && !to) L[c] = 0; }
@@ -113,7 +113,7 @@ export class SetPieces {
     this.slabUp.value = Math.max(L.ascension, L.afterworld * 0.85); this.slabs.visible = this.slabUp.value > 0.01;
     this.farUp.value = Math.max(L.infinite, L.afterworld * 0.25); this.far.visible = this.farUp.value > 0.01;
     this.mirror.visible = L.infinite > 0.25;
-    screens.doors.value = L.giant; screens.portal.value = L.portal; screens.glitch.value = L.collapse * 0.12 + L.earthquake * o.kick * 0.03;
+    screens.doors.value = Math.max(L.giant, o.parted ?? 0); screens.portal.value = L.portal; screens.glitch.value = L.collapse * 0.12 + L.earthquake * o.kick * 0.03;
     screens.fall.value += ((want.collapse ? 1 : 0) - screens.fall.value) * (1 - Math.exp(-dt / (want.collapse ? 1.5 : 1.1)));
     this.rock = o.calm ? 0 : (L.earthquake * (0.012 + o.kick * 0.02) + L.collapse * 0.018) * Math.sin(o.t * 9);
     // up nine metres and more, slowly off the ground, slowly to a stop, and only once they are standing on it

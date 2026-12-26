@@ -1787,6 +1787,16 @@ export interface components {
              * @default []
              */
             because: components["schemas"]["Because"][];
+            /**
+             * Daily
+             * @default []
+             */
+            daily: components["schemas"]["Mix"][];
+            /**
+             * Stations
+             * @default []
+             */
+            stations: components["schemas"]["Station"][];
         };
         /** ShelfOut */
         ShelfOut: {
@@ -1816,6 +1826,20 @@ export interface components {
             failed: number;
             /** Active */
             active: number;
+        };
+        /**
+         * Station
+         * @description Radio that starts from an artist. Play `seed`, then keep asking `/recommend/next`.
+         */
+        Station: {
+            /** Artist */
+            artist: string;
+            /** Seed */
+            seed: number;
+            /** Also */
+            also: string[];
+            /** Art */
+            art: string[];
         };
         /** StatusIn */
         StatusIn: {

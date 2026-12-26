@@ -81,7 +81,7 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
         else fest.setWorld(world);
       };
       applyWorld();
-      const stand = () => fest.setAlbum(usePlayer.getState().current?.album, useFestival.getState().stand);
+      const stand = () => { const c = usePlayer.getState().current; fest.setAlbum(c?.album, useFestival.getState().stand, c?.artist, c?.title); };
       stand();
       fest.setArt(usePlayer.getState().current?.art || null);
 
@@ -89,7 +89,7 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
       addEventListener("chill:palette", onPalette);
       const unPlayer = usePlayer.subscribe((s, prev) => {
         if (s.current?.art !== prev.current?.art) fest.setArt(s.current?.art || null);
-        if (s.current?.album !== prev.current?.album) stand();
+        if (s.current?.key !== prev.current?.key) stand();
       });
       const unPrefs = useFestival.subscribe((s, prev) => {
         if (s.world !== prev.world) applyWorld();

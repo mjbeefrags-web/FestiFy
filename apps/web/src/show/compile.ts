@@ -122,7 +122,7 @@ const WILD: [string, number, string][] = [
   ["balls", 0.45, "Giant inflatables get loose over the field."],
   ["dive", 0.75, "One of the dancers runs the length of the runway and jumps."],
   ["flag", 0.4, "A huge flag comes up in the middle of the crowd."],
-  ["water", 0.5, "Water goes up over the front rows and catches the light."],
+  ["trip", 0.5, "Something on the stage opens and you go through it."],
   ["meteor", 0.3, "Something crosses the sky. Half the crowd misses it."],
   ["search", 0.35, "A searchlight picks one person out and stays on them."],
   ["ring", 0.35, "A smoke ring rolls out over the field."],

@@ -126,6 +126,8 @@ export function Dock() {
           {current && <span className="festHint" key={current.key} data-new={visits < 3 || undefined} aria-hidden="true">Step inside this song</span>}
         </button>
         <SleepBadge />
+        <button className="iconBtn toggle" data-action="now" type="button" aria-pressed={panel === "now"} aria-label="About this song" title="About this song (N)"
+          onClick={() => togglePanel("now")}><Icon name="album" /></button>
         <button className="iconBtn toggle" type="button" aria-pressed={panel === "lyrics"} aria-label="Lyrics"
           disabled={!current?.id} onClick={() => togglePanel("lyrics")}><Icon name="lyrics" /></button>
         <button className="iconBtn toggle" type="button" aria-pressed={panel === "queue"} aria-label="Queue"

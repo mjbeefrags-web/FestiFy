@@ -35,6 +35,7 @@ export interface PopularPick { index: number; title: string; by: string; search:
 export type Recommend = S["RecommendOut"];
 export type Mix = S["Mix"];
 export type Because = S["Because"];
+export type StationSeed = S["Station"];
 export type ArtistPage = S["ArtistOut"];
 export type ArtistSong = S["ArtistSong"];
 export type Discover = S["DiscoverOut"];

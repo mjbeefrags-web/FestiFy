@@ -2,7 +2,7 @@
  * Off the stage. Seven ways of doing it (animated in Blender: art/festival/moves.py), five places to do it
  * from, and what the crowd does with whoever lands on it. Pure, no three.js.
  */
-import { deckAt, type Guest } from "./body";
+import { deckAt, type Guest, PIT } from "./body";
 
 export const JUMPS = ["belly", "flip", "back", "cannon", "cork", "walk", "wheel"] as const;
 export type JumpId = (typeof JUMPS)[number];
@@ -57,7 +57,7 @@ export function jumpAt(l: Leap, at: number): Guest | null {
   const w = WAYS[l.way]; if (t < w.air) return flight(l.way, { x: x1, y: stand.y, z: z1 }, dir, t / w.air, SIZE);
   t -= w.air; if (t >= RIDE) return null;
   const land = flight(l.way, { x: x1, y: stand.y, z: z1 }, dir, 1, SIZE), u = t / RIDE, down = smooth((u - 0.8) / 0.2);
-  return { ...land, x: land.x + dir[0] * u * 2.6 + Math.sin(u * 5) * 0.35, z: land.z + dir[1] * u * 2.6, y: HANDS + give(t) - down * 1.1, tip: w.lands, clip: "c.surf", u: 0, face: land.face + Math.sin(u * 4) * 0.5, size: smooth((1 - u) * 9) };
+  return { ...land, x: land.x + dir[0] * u * 2.6 + Math.sin(u * 5) * 0.35, z: land.z + dir[1] * u * 2.6, y: HANDS + give(t) - down * 1.1, tip: w.lands, clip: w.lands > 0 ? "c.surf" : "c.belly", u: 0, face: land.face + Math.sin(u * 4) * 0.5, size: smooth((1 - u) * 9) };
 }
 
 /** Who goes next: the song's own way first, now and then with one or two others going their own ways beside them. */
@@ -85,10 +85,29 @@ export function plunge(t: number, j: JumpId, side: number): Guest | null {
   if (t < CARRY) { // out over them, round, and home: one bend from where they came down to where they'll climb up
     const u = t / CARRY, k = u + Math.sin(u * Math.PI * 2) * -0.05, a = { x: side * 7, z: 33 }, b = { x: side * 20, z: 29 }, q = 1 - k;
     const p = (s: number, c1: number, c2: number, e: number) => q * q * q * s + 3 * q * q * k * c1 + 3 * q * k * k * c2 + k * k * k * e;
-    return { x: p(land.x, a.x, b.x, back.x), z: p(land.z, a.z, b.z, back.z), y: HANDS + give(t) + Math.sin(t * 1.9) * 0.07 * smooth(t) * smooth((1 - u) * 6), face: land.face + smooth(u) * side * (j === "back" ? -2.2 : 2.2), tip: w.lands, clip: w.lands > 0 ? "a.surf" : "c.surf", u: 0, size: 1 };
+    return { x: p(land.x, a.x, b.x, back.x), z: p(land.z, a.z, b.z, back.z), y: HANDS + give(t) + Math.sin(t * 1.9) * 0.07 * smooth(t) * smooth((1 - u) * 6), face: land.face + smooth(u) * side * (j === "back" ? -2.2 : 2.2), tip: w.lands, clip: w.lands > 0 ? "a.surf" : "c.belly", u: 0, size: 1 };
   }
   t -= CARRY; const low = HANDS - HIP * BIG;
   if (t < CLIMB) { const u = smooth(t / CLIMB); return { x: back.x, z: back.z - 2.6 * u, y: low + (2.05 - low) * u, face: Math.PI, tip: 0, clip: "i.climb", u: t / CLIMB, size: 1 }; }
   t -= CLIMB; if (t < OVER) { const u = t / OVER; return { x: back.x, z: back.z - 2.6 - 2.3 * u, y: 2.05 + 0.15 * u, face: Math.PI, tip: 0, clip: "a.run", u: 0, size: 1 }; }
   return null;
+}
+
+// ------------------------------------------------------------------ on their own two feet
+
+/** Down off the lip, over the barrier, across the floor and into the middle of the mosh pit; loses it in there; runs back and climbs up. */
+const MOSH = { x: PIT.x, z: PIT.z - 5 }, LIP = { x: 8.6, z: 6.3 }, FLOOR = { x: 9.3, z: 11.2 }, HOP = 0.95, DASH = 6.2, STAY = 9;
+const LEGS = { out: Math.hypot(MOSH.x - FLOOR.x, MOSH.z - FLOOR.z) / DASH, home: Math.hypot(MOSH.x - 8.6, MOSH.z - 9.6) / DASH };
+export const PIT_FROM = LIP;
+const PIT_ENDS = [HOP, LEGS.out, STAY, LEGS.home, CLIMB, OVER];
+export const pitRunFor = PIT_ENDS.reduce((a, b) => a + b, 0);
+const LOSES_IT = ["a.whip", "c.mosh", "a.jump", "a.rage"];
+export function pitRun(t: number): Guest | null {
+  if (t < 0 || t >= pitRunFor) return null; const g = (o: Partial<Guest>): Guest => ({ x: 0, y: 0, z: 0, face: 0, tip: 0, clip: "a.run", u: 0, size: 1, ...o }), top = deckAt(LIP.z);
+  if (t < HOP) { const u = t / HOP; return g({ x: LIP.x + (FLOOR.x - LIP.x) * u, z: LIP.z + (FLOOR.z - LIP.z) * u, y: top * (1 - u) + 4 * 1.1 * u * (1 - u), clip: "a.spread", face: 0.14 }); }
+  t -= HOP; if (t < LEGS.out) { const u = t / LEGS.out; return g({ x: FLOOR.x + (MOSH.x - FLOOR.x) * u, z: FLOOR.z + (MOSH.z - FLOOR.z) * u, face: Math.atan2(MOSH.x - FLOOR.x, MOSH.z - FLOOR.z) }); }
+  t -= LEGS.out; if (t < STAY) { const r = 1.5 * smooth(t / 1.5) * smooth((STAY - t) / 1.5), a = t * 1.1; return g({ x: MOSH.x + Math.sin(a) * r, z: MOSH.z + (1 - Math.cos(a)) * r * 0.8, face: a * 0.7, clip: LOSES_IT[Math.floor((t / STAY) * LOSES_IT.length)] }); }
+  t -= STAY; if (t < LEGS.home) { const u = t / LEGS.home; return g({ x: MOSH.x + (8.6 - MOSH.x) * u, z: MOSH.z + (9.6 - MOSH.z) * u, face: Math.PI + 0.2 }); }
+  t -= LEGS.home; if (t < CLIMB) { const u = smooth(t / CLIMB); return g({ x: 8.6, z: 9.6 - 1.1 * u, y: 2.05 * u, face: Math.PI, clip: "i.climb", u: t / CLIMB }); }
+  const u = (t - CLIMB) / OVER; return g({ x: 8.6, z: 8.5 - 2.2 * u, y: 2.05 + (top - 2.05) * u, face: Math.PI });
 }

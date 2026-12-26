@@ -167,3 +167,6 @@ export function useServerEvents(enabled: boolean): void {
     };
   }, [enabled]);
 }
+
+export const useLyrics = (id: number | null) =>
+  useQuery({ queryKey: ["lyrics", id], queryFn: () => api.lyrics(id!), enabled: id !== null, staleTime: Infinity, retry: false });
