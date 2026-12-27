@@ -60,6 +60,15 @@ app. Change it once and it changes in all of them.
 4. It tells the station the song was played. That's what feeds "Because you listened to" and the recap.
 5. If the festival is open, it reads where the song is, many times a second, and moves everything to match.
 
+### A song you don't have
+
+1. You find it in search, on an artist's page or in Discover, and press play. The station starts looking when you point at it.
+2. The station finds a free copy of the recording and sends it to you **while it is still arriving**, so you don't wait for all of it.
+3. It fetches the next three songs in your queue in the background, so they start at once.
+4. These songs go in a separate cache on the station (1 GB, about 250 songs), not in your library. When it's full, the ones you
+   haven't heard for longest go first. You can see and clear it in Settings.
+5. Want to keep one? Press download. That's the next part.
+
 ## 4. What happens when you add a song
 
 1. You search. The station looks in the public Apple Music, Deezer and Spotify catalogs for names and covers.

@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { CatalogSong } from "../api/client";
 import { useCatalogSearch, useLibrarySearch } from "../api/hooks";
-import { CatalogRows, DownloadOptions, previewOf, startDownload, useJobsByKey } from "../components/downloads";
+import { CatalogRows, DownloadOptions, playSongs, startDownload, useFullSongs, useJobsByKey } from "../components/downloads";
 import { Icon } from "../components/Icon";
 import { AlbumCard, Art, PlaylistCard, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
 import { isLink, plural, sourceLabel } from "../lib/format";
-import { usePlayer } from "../player/store";
+import { pointAt, pointAway } from "../lib/stream";
 
 const RECENT = "chill.recent-searches";
 
@@ -76,6 +76,7 @@ function SearchHome() {
 }
 
 function CatalogResults({ q, tab }: { q: string; tab: "all" | "songs" | "albums" }) {
+  const full = useFullSongs();
   const { data, isLoading, error } = useCatalogSearch(q);
   const jobs = useJobsByKey();
   if (isLoading) return <Loading label={isLink(q) ? "Reading the link" : "Searching the catalogs"} />;
@@ -99,7 +100,9 @@ function CatalogResults({ q, tab }: { q: string; tab: "all" | "songs" | "albums"
                 <Icon name="download" />Download from YouTube</button>
             ) : songs.length > 1 ? (
               <div className="topActions" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                <button className="btn primary" type="button" disabled={!missing.length}
+                {full && <button className="btn primary" type="button" onClick={() => playSongs(songs, songs[0], full, link.name || "Your link")}>
+                  <Icon name="play" />Play all</button>}
+                <button className={`btn ${full ? "ghost" : "primary"}`} type="button" disabled={!missing.length}
                   onClick={() => void startDownload(missing, { playlistName: link.name })}>
                   <Icon name="download" />{missing.length ? `Download ${plural(missing.length, "song")}` : "All in your library"}</button>
                 {link.album_key && <Link className="btn ghost" to={`/catalog/${encodeURIComponent(link.album_key)}`}>Open album</Link>}
@@ -107,7 +110,7 @@ function CatalogResults({ q, tab }: { q: string; tab: "all" | "songs" | "albums"
             ) : null}
           </div>
         </div>
-        {songs.length > 0 && <CatalogRows songs={songs} />}
+        {songs.length > 0 && <CatalogRows songs={songs} label={link.name || "Your link"} />}
       </section>
     );
   }
@@ -148,7 +151,7 @@ function CatalogResults({ q, tab }: { q: string; tab: "all" | "songs" | "albums"
 function TopResult({ song }: { song: CatalogSong }) {
   const jobs = useJobsByKey();
   const job = jobs.get(song.key);
-  const owned = song.owned || job?.status === "done";
+  const owned = song.owned || job?.status === "done", full = useFullSongs();
   return (
     <div className="topResult">
       <Art src={song.artwork} name={song.title} />
@@ -156,15 +159,16 @@ function TopResult({ song }: { song: CatalogSong }) {
         <h3>{song.title}</h3>
         <p>{song.artist}, {song.album}. From {sourceLabel(song.source)}</p>
         <div className="topActions">
-          <button className="btn primary" type="button" disabled={owned || job?.active}
+          {(full || song.preview) && (
+            <button className="btn primary" type="button" onClick={() => playSongs([song], song, full, full ? "Search" : "Preview")}
+              onPointerEnter={full ? () => pointAt(song) : undefined} onPointerLeave={full ? pointAway : undefined}>
+              <Icon name="play" />{full ? "Play" : "Preview"}
+            </button>
+          )}
+          <button className={`btn ${full || song.preview ? "ghost" : "primary"}`} type="button" disabled={owned || job?.active}
             onClick={() => void startDownload([song])}>
             <Icon name={owned ? "check" : "download"} />{owned ? "In your library" : job?.active ? job.message || "Downloading" : "Download"}
           </button>
-          {song.preview && (
-            <button className="btn ghost" type="button" onClick={() => usePlayer.getState().playList([previewOf(song)], 0, { label: "Preview" })}>
-              <Icon name="play" />Preview
-            </button>
-          )}
           {song.album_id && <Link className="btn ghost" to={`/catalog/${encodeURIComponent(song.album_id)}`}>Album</Link>}
         </div>
       </div>
@@ -176,7 +180,7 @@ function LibraryResults({ q, full }: { q: string; full: boolean }) {
   const { data, isLoading } = useLibrarySearch(q);
   if (isLoading) return full ? <Loading /> : null;
   const total = (data?.songs.length ?? 0) + (data?.albums.length ?? 0) + (data?.playlists.length ?? 0);
-  if (!data || !total) return full ? <Empty title="Not in your library yet">Switch to All to find it and download it.</Empty> : null;
+  if (!data || !total) return full ? <Empty title="Not in your library yet">Switch to All to find it and play it.</Empty> : null;
   return (
     <section className="shelf">
       <h2 className="shelfTitle">In your library</h2>

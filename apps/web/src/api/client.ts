@@ -118,6 +118,10 @@ export const api = {
   cancel: (id: number) => send<void>("POST", `/downloads/${id}/cancel`),
   clearFinished: () => send<void>("DELETE", "/downloads/finished"),
 
+  ahead: (songs: CatalogSong[]) => send<void>("POST", "/stream/ahead", { songs }),
+  streamCache: () => get<S["StreamCacheOut"]>("/stream/cache"),
+  clearStreamCache: () => send<void>("DELETE", "/stream/cache"),
+
   devices: () => get<Device[]>("/devices"),
   pairing: () => send<Pairing>("POST", "/devices/pairing"),
   forgetDevice: (id: number) => send<void>("DELETE", `/devices/${id}`),

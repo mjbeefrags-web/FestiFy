@@ -235,6 +235,16 @@ class DownloadRequest(BaseModel):
     kind: Literal["music", "podcast", "audiobook", "esoteric"] = "music"
 
 
+class AheadIn(BaseModel):
+    songs: list[CatalogSong] = Field(default_factory=list, max_length=5)
+
+
+class StreamCacheOut(BaseModel):
+    songs: int
+    bytes: int
+    limit: int
+
+
 class JobOut(Out):
     id: int
     title: str

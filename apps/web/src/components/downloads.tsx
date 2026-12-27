@@ -4,12 +4,13 @@ import { persist } from "zustand/middleware";
 import { api, type CatalogSong, type Job } from "../api/client";
 import { keys, queryClient, useDownloads, usePlaylists, useSystem} from "../api/hooks";
 import { go } from "../lib/actions";
-import { mmss, plural, sourceLabel } from "../lib/format";
+import { artistUrl, mmss, plural, sourceLabel } from "../lib/format";
 import { toggle } from "../player/engine";
-import { usePlayer, type Playable } from "../player/store";
+import { playableOf, pointAt, pointAway } from "../lib/stream";
+import { usePlayer } from "../player/store";
 import { Icon } from "./Icon";
 import { Art, ArtistLink } from "./tracks";
-import { prompt, toast } from "./ui";
+import { openMenu, prompt, toast, type MenuItem } from "./ui";
 
 // ------------------------------------------------------------------ where downloads go
 
@@ -111,25 +112,45 @@ export function DownloadButton({ song, job }: { song: CatalogSong; job?: Job }) 
   );
 }
 
-export const previewOf = (song: CatalogSong): Playable => ({
-  id: null, key: `p:${song.key}`, title: song.title, artist: song.artist, album: song.album, albumId: null,
-  src: song.preview, art: song.artwork_small || song.artwork, duration: 30, liked: false, is8d: false, preview: true,
-});
+/** Whole songs, unless this station only browses. */
+export const useFullSongs = (): boolean => useSystem().data?.downloads ?? true;
 
-export function CatalogRows({ songs, showAlbum = true, numbered = false }: { songs: CatalogSong[]; showAlbum?: boolean; numbered?: boolean }) {
+/** Play a list of catalog songs, starting at one of them. */
+export function playSongs(songs: CatalogSong[], start: CatalogSong, full: boolean, label: string): void {
+  const list = songs.flatMap((song) => { const p = playableOf(song, full); return p ? [{ song, p }] : []; });
+  usePlayer.getState().playList(list.map((x) => x.p), Math.max(0, list.findIndex((x) => x.song === start)), { label, shuffle: false });
+}
+
+function songMenu(song: CatalogSong, full: boolean): MenuItem[] {
+  const p = playableOf(song, full);
+  return [
+    ...(p ? [
+      { label: "Play next", icon: "play-next", onSelect: () => { usePlayer.getState().playNext([p]); toast("Playing next"); } },
+      { label: "Add to queue", icon: "queue", onSelect: () => { usePlayer.getState().addToQueue([p]); toast("Added to queue"); } },
+    ] : []),
+    ...(full && !song.owned ? [{ label: "Download to your library", icon: "download", onSelect: () => void startDownload([song]) }] : []),
+    { label: "Go to artist", icon: "mic", onSelect: () => go(artistUrl(song.artist)) },
+  ];
+}
+
+export function CatalogRows({ songs, showAlbum = true, numbered = false, label = "Search" }:
+  { songs: CatalogSong[]; showAlbum?: boolean; numbered?: boolean; label?: string }) {
   const jobs = useJobsByKey();
+  const full = useFullSongs();
   const current = usePlayer((s) => s.current);
   const playing = usePlayer((s) => s.playing);
   return (
     <div className="rows catalogRows" role="list">
       {songs.map((song, i) => {
-        const isCurrent = current?.key === `p:${song.key}`;
+        const isCurrent = current?.key === `c:${song.key}`, can = full || Boolean(song.preview);
         return (
-          <div key={song.key + i} role="listitem" className={`row ${isCurrent ? "isCurrent" : ""} ${isCurrent && playing ? "isPlaying" : ""}`}>
-            <button className="rowIndex" type="button" disabled={!song.preview}
-              aria-label={song.preview ? `Preview ${song.title}` : `No preview for ${song.title}`}
-              onClick={() => (isCurrent ? toggle() : usePlayer.getState().playList(
-                songs.filter((s) => s.preview).map(previewOf), songs.filter((s) => s.preview).indexOf(song), { label: "Previews" }))}>
+          <div key={song.key + i} role="listitem" className={`row ${isCurrent ? "isCurrent" : ""} ${isCurrent && playing ? "isPlaying" : ""}`}
+            onPointerEnter={full && !isCurrent ? () => pointAt(song) : undefined} onPointerLeave={full ? pointAway : undefined}
+            onDoubleClick={can ? () => playSongs(songs, song, full, label) : undefined}
+            onContextMenu={(e) => { e.preventDefault(); openMenu(songMenu(song, full), { x: e.clientX, y: e.clientY }); }}>
+            <button className="rowIndex" type="button" disabled={!can}
+              aria-label={!can ? `No preview for ${song.title}` : `${isCurrent && playing ? "Pause" : full ? "Play" : "Preview"} ${song.title}`}
+              onClick={() => (isCurrent ? toggle() : playSongs(songs, song, full, label))}>
               <span className="rowNum">{numbered ? song.track_number || i + 1 : i + 1}</span>
               <Icon name={isCurrent && playing ? "pause" : "play"} className="icon rowPlay" />
               <span className="eq" aria-hidden="true"><i /><i /><i /></span>
@@ -147,6 +168,8 @@ export function CatalogRows({ songs, showAlbum = true, numbered = false }: { son
               <span className="source">{sourceLabel(song.source)}</span>
               <span className="rowTime">{mmss(song.duration)}</span>
               <DownloadButton song={song} job={jobs.get(song.key)} />
+              <button className="iconBtn small" type="button" aria-label={`More options for ${song.title}`}
+                onClick={(e) => openMenu(songMenu(song, full), e.currentTarget)}><Icon name="more" /></button>
             </div>
           </div>
         );

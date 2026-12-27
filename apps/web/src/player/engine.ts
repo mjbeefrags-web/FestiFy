@@ -3,9 +3,10 @@
  * music keeps playing through navigation, and so media keys, the Windows app's
  * tray/taskbar buttons and the lock screen can drive it.
  */
-import { api } from "../api/client";
+import { api, type CatalogSong } from "../api/client";
 import { android, hearAndroid } from "../lib/android";
 import { native, type NativeCommand } from "../lib/native";
+import { keepable, keepAhead, previewOf, streamOf } from "../lib/stream";
 import { applyTint } from "../lib/tint";
 import { fromTrack, upcoming, usePlayer, type Playable } from "./store";
 import { useSound, targetLufs } from "./sound";
@@ -429,7 +430,7 @@ function load(track: Playable | null, autoplay: boolean, startAt = 0, from: Play
   updateMediaSession(track);
   // loudness + adaptive voicing from the song's analysis (cached, shared with the Festival)
   currentLufs = null; currentEnergy = 0.5; setLoudGain();
-  if (track.id != null && (s.normalize || s.voicing === "adaptive")) {
+  if ((track.id != null || track.song) && (s.normalize || s.voicing === "adaptive")) {
     void showScriptFor(track).then((script) => {
       if (!script || usePlayer.getState().current?.key !== track.key) return;
       currentLufs = typeof script.lufs === "number" ? script.lufs : null;
@@ -467,12 +468,14 @@ usePlayer.subscribe((s, prev) => {
   }
   document.body.classList.toggle("isPlaying", s.playing);
   if (s.current !== prev.current || s.playing !== prev.playing) { pushNative(); pushAndroid(); }
+  if (s.current !== prev.current || s.upNext !== prev.upNext || s.order !== prev.order) keepAhead();
   scheduleSave();
 });
 
 // ------------------------------------------------------------------ audio → store
 
 let lastTick = 0;
+let resumed = ""; // the song that has already had its second chance
 audio.addEventListener("timeupdate", () => {
   watchForEnd();
   const now = performance.now();
@@ -503,6 +506,17 @@ audio.addEventListener("ended", () => {
 audio.addEventListener("error", () => {
   const s = usePlayer.getState();
   if (!s.current || !audio.getAttribute("src")) return;
+  const { song, key } = s.current, at = audio.currentTime;
+  if (song && at > 1 && resumed !== key) { // it stopped arriving halfway: ask again and carry on from there
+    resumed = key;
+    load(s.current, s.playing, at);
+    return;
+  }
+  if (song?.preview) {
+    usePlayer.setState({ current: { ...previewOf(song), key } });
+    window.dispatchEvent(new CustomEvent("chill:toast", { detail: { text: `Couldn't find all of ${song.title}, so this is the preview.` } }));
+    return;
+  }
   window.dispatchEvent(new CustomEvent("chill:toast", {
     detail: { text: `Couldn't play ${s.current.title}. Skipping it.`, tone: "error" },
   }));
@@ -623,11 +637,10 @@ function scheduleSave() {
 
 function save() {
   const s = usePlayer.getState();
-  const ids = (list: Playable[]) => list.filter((t) => t.id && !t.preview).map((t) => t.id as number);
   try {
     localStorage.setItem(STORAGE, JSON.stringify({
-      context: ids(s.context), order: s.order, position: s.position, upNext: ids(s.upNext),
-      current: s.current?.preview ? null : s.current?.id ?? null, time: audio.currentTime || s.time,
+      context: keepable(s.context), order: s.order, position: s.position, upNext: keepable(s.upNext),
+      current: s.current ? keepable([s.current])[0] ?? null : null, time: audio.currentTime || s.time,
       volume: s.volume, muted: s.muted, shuffle: s.shuffle, repeat: s.repeat,
       contextLabel: s.contextLabel, contextUrl: s.contextUrl,
     }));
@@ -639,7 +652,7 @@ setInterval(() => usePlayer.getState().playing && save(), 5000);
 export async function restore(): Promise<void> {
   if (native?.isMini) return;
   let saved: {
-    context: number[]; order: number[]; position: number; upNext: number[]; current: number | null; time: number;
+    context: (number | CatalogSong)[]; order: number[]; position: number; upNext: (number | CatalogSong)[]; current: number | CatalogSong | null; time: number;
     volume: number; muted: boolean; shuffle: boolean; repeat: "off" | "all" | "one"; contextLabel: string; contextUrl: string;
   };
   try {
@@ -651,17 +664,18 @@ export async function restore(): Promise<void> {
   usePlayer.setState({ volume: saved.volume ?? 0.8, muted: saved.muted ?? false, shuffle: !!saved.shuffle,
     repeat: saved.repeat ?? "off" });
   setOutput(saved.volume ?? 0.8);
-  const ids = [...new Set([...(saved.context ?? []), ...(saved.upNext ?? [])])];
-  if (!ids.length || !saved.current) return;
-  const tracks = await api.tracks(ids).catch(() => []);
+  const all = [...(saved.context ?? []), ...(saved.upNext ?? [])], ids = [...new Set(all.filter((x) => typeof x === "number"))];
+  if (!all.length || !saved.current) return;
+  const tracks = ids.length ? await api.tracks(ids).catch(() => []) : [];
   const byId = new Map(tracks.map((t) => [t.id, fromTrack(t)]));
-  const context = (saved.context ?? []).map((id) => byId.get(id)).filter(Boolean) as Playable[];
-  const current = byId.get(saved.current);
+  const back = (x: number | CatalogSong) => (typeof x === "number" ? byId.get(x) : streamOf(x));
+  const context = (saved.context ?? []).map(back).filter(Boolean) as Playable[];
+  const current = back(saved.current);
   if (!current || !context.length) return;
   const order = saved.order?.length === context.length ? saved.order : context.map((_, i) => i);
   usePlayer.setState({
     context, order, position: Math.min(saved.position ?? 0, order.length - 1),
-    upNext: (saved.upNext ?? []).map((id) => byId.get(id)).filter(Boolean) as Playable[],
+    upNext: (saved.upNext ?? []).map(back).filter(Boolean) as Playable[],
     current, playing: false, contextLabel: saved.contextLabel ?? "", contextUrl: saved.contextUrl ?? "",
   });
   load(current, false, saved.time ?? 0);

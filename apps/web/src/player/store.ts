@@ -1,10 +1,10 @@
 import { create } from "zustand";
-import type { Track } from "../api/client";
+import type { CatalogSong, Track } from "../api/client";
 import { shuffled } from "../lib/format";
 
-/** Anything the player can play: a library track, or a 30-second catalog preview. */
+/** Anything the player can play: a library track, a whole song from the station, or a 30-second catalog preview. */
 export interface Playable {
-  id: number | null; // null for previews
+  id: number | null; // null for songs that aren't in the library
   key: string;       // unique within a queue
   title: string;
   artist: string;
@@ -16,6 +16,7 @@ export interface Playable {
   liked: boolean;
   is8d: boolean;
   preview?: boolean;
+  song?: CatalogSong; // not in the library: the station streams it, and this is what it is
 }
 
 export type Repeat = "off" | "all" | "one";

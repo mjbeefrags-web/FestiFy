@@ -31,7 +31,7 @@ self.addEventListener("fetch", (event) => {
 
   if (/^\/api\/v1\/tracks\/\d+\/stream$/.test(url.pathname)) return event.respondWith(stream(request));
   if (/^\/api\/v1\/albums\/\d+\/cover$/.test(url.pathname)) return event.respondWith(cover(request));
-  if (url.pathname.startsWith("/api/v1/events") || url.pathname.startsWith("/api/v1/downloads")) return;
+  if (url.pathname.startsWith("/api/v1/events") || url.pathname.startsWith("/api/v1/downloads") || url.pathname.startsWith("/api/v1/stream")) return; // the station keeps songs it streams, not this device
   if (url.pathname.startsWith("/api/v1/")) return event.respondWith(networkFirst(request, DATA));
   if (url.pathname.startsWith(`${BASE}assets/`)) return event.respondWith(cacheFirst(request, SHELL));
   if (request.mode === "navigate" && url.pathname.startsWith(BASE)) return event.respondWith(page(request));

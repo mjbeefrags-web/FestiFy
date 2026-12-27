@@ -141,13 +141,13 @@ function useAutoplay() {
   const current = usePlayer((s) => s.current);
   const autoplay = usePlayer((s) => s.autoplay);
   const upNextLen = usePlayer((s) => s.upNext.length);
-  const lastSeed = useRef<number | null>(null);
+  const lastSeed = useRef<string | null>(null);
   useEffect(() => {
-    if (!autoplay || !current || current.id === null || current.preview) return;
+    if (!autoplay || !current || current.preview) return;
     if (upNextLen > 0 || upcoming(usePlayer.getState()).length > 0) return; // still something to play
-    if (lastSeed.current === current.id) return; // already topped up for this song
-    lastSeed.current = current.id;
-    const seed = current.id;
+    if (lastSeed.current === current.key) return; // already topped up for this song
+    lastSeed.current = current.key;
+    const seed = current.id; // a song you don't have carries on into your own favourites
     void api.recommendNext(seed, 20)
       .then((r) => {
         const picks = r.tracks.filter((t) => t.id !== seed);

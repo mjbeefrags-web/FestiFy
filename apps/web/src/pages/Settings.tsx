@@ -37,6 +37,7 @@ export function SettingsPage() {
       <MotionSection />
       <FestivalSection />
       <SoundSection />
+      {system.downloads && <StreamingSection />}
       {offlineSupported && <OfflineSection />}
       <ShortcutsSection />
       <section className="section">
@@ -480,6 +481,25 @@ function FestivalSection() {
             Your phone thumps when you land, get hit, or the drop comes in.
           </Setting>
         )}
+      </div>
+    </section>
+  );
+}
+
+function StreamingSection() {
+  const { data, refetch } = useQuery({ queryKey: ["stream-cache"], queryFn: api.streamCache, staleTime: 0 });
+  if (!data) return null;
+  const mb = (n: number) => (n / 1024 / 1024).toFixed(0);
+  return (
+    <section className="section">
+      <h2>Playing without downloading</h2>
+      <div className="settingList">
+        <Setting title={data.songs ? `${plural(data.songs, "song")} kept ready, ${mb(data.bytes)} MB` : "Nothing kept yet"} control={
+          data.songs ? <button className="btn ghost" type="button" onClick={() => void api.clearStreamCache().then(() => refetch()).catch((e) => toast(e.message, "error"))}>
+            Clear</button> : null}>
+          Songs you play without downloading, and the next ones in your queue, are kept on the station so they start at once.
+          It uses up to {mb(data.limit)} MB, then the ones you haven't heard for longest go first.
+        </Setting>
       </div>
     </section>
   );

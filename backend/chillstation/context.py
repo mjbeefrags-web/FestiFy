@@ -9,10 +9,13 @@ from .db import make_engine, make_sessionmaker, migrate
 from .events import EventBus
 from .jobs import JobManager
 from .security import PairingCodes
-from .services import starter
+from .services import downloader, starter
 from .services.scanner import FolderWatcher
+from .services.streams import StreamCache
 
 log = logging.getLogger(__name__)
+
+FINDER_AFTER = 5.0  # seconds after starting: opening the app comes first
 
 
 class Context:
@@ -23,8 +26,10 @@ class Context:
         self.events = EventBus()
         self.pairing = PairingCodes()
         self.jobs = JobManager(self)
+        self.streams = StreamCache(settings)
         self.watcher = FolderWatcher(settings, self.Session,
                                      lambda: self.events.publish("library", {"reason": "folder"}))
+        self.finder: threading.Timer | None = None
         self.started = False
 
     def startup(self, background: bool = True) -> None:
@@ -32,6 +37,10 @@ class Context:
         _ = self.settings.media_root  # create folders
         self.jobs.resume()
         self.watcher.restart()
+        if self.settings.downloads:
+            self.finder = threading.Timer(FINDER_AFTER, lambda: downloader.get_ready())
+            self.finder.daemon = True
+            self.finder.start()
         if self.settings.starter:
             if background:
                 threading.Thread(target=self.seed_starter, name="chill-starter", daemon=True).start()
@@ -55,5 +64,8 @@ class Context:
 
     def shutdown(self) -> None:
         self.watcher.stop()
+        if self.finder:
+            self.finder.cancel()
         self.jobs.shutdown()
+        self.streams.close()
         self.engine.dispose()

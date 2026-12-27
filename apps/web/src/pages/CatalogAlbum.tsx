@@ -1,23 +1,24 @@
 import { useParams } from "react-router";
 import { useCatalogAlbum } from "../api/hooks";
-import { CatalogRows, DownloadOptions, previewOf, startDownload, useJobsByKey } from "../components/downloads";
+import { CatalogRows, DownloadOptions, playSongs, startDownload, useFullSongs, useJobsByKey } from "../components/downloads";
 import { Hero } from "../components/collection";
 import { Icon } from "../components/Icon";
 import { Art, ArtistLink } from "../components/tracks";
 import { Loading, Notice } from "../components/ui";
 import { plural, runtime, sourceLabel } from "../lib/format";
-import { usePlayer } from "../player/store";
+import { pointAt, pointAway } from "../lib/stream";
 
 export function CatalogAlbumPage() {
   const key = decodeURIComponent(useParams().key ?? "");
   const { data: album, isLoading, error } = useCatalogAlbum(key);
   const jobs = useJobsByKey();
+  const full = useFullSongs();
   if (isLoading) return <Loading label="Opening album" />;
   if (error || !album) return <Notice title="Couldn't open this album">{error?.message}</Notice>;
 
   const missing = album.tracks.filter((t) => !t.owned && !jobs.get(t.key)?.active && jobs.get(t.key)?.status !== "done");
   const busy = album.tracks.filter((t) => jobs.get(t.key)?.active).length;
-  const previews = album.tracks.filter((t) => t.preview);
+  const first = full ? album.tracks[0] : album.tracks.find((t) => t.preview);
 
   return (
     <div className="page collection">
@@ -26,22 +27,23 @@ export function CatalogAlbumPage() {
           {album.year && <span className="heroYear">{album.year}</span>}</>}
         stats={`${plural(album.tracks.length, "song")}, ${runtime(album.duration)}, from ${sourceLabel(album.source)}`} />
       <div className="actions">
-        <button className="btn primary big" type="button" disabled={!missing.length}
+        {first && (
+          <button className="btn primary big" type="button" onClick={() => playSongs(album.tracks, first, full, album.title)}
+            onPointerEnter={full ? () => pointAt(first) : undefined} onPointerLeave={full ? pointAway : undefined}>
+            <Icon name="play" />{full ? "Play album" : "Play previews"}
+          </button>
+        )}
+        <button className={`btn big ${first ? "ghost" : "primary"}`} type="button" disabled={!missing.length}
           onClick={() => void startDownload(missing, { playlistName: album.title })}>
           <Icon name={missing.length ? "download" : "check"} />
           {busy ? `Downloading ${plural(busy, "song")}` : missing.length === album.tracks.length ? "Download album"
             : missing.length ? `Download ${plural(missing.length, "missing song")}` : "In your library"}
         </button>
-        {previews.length > 0 && (
-          <button className="iconBtn round outlined" type="button" aria-label="Play previews"
-            onClick={() => usePlayer.getState().playList(previews.map(previewOf), 0, { label: `${album.title} previews` })}>
-            <Icon name="play" />
-          </button>
-        )}
         <DownloadOptions />
       </div>
-      <CatalogRows songs={album.tracks} showAlbum={false} numbered />
-      <p className="fineprint">Previews are 30-second clips from {sourceLabel(album.source)}. Downloads come from free sources such as YouTube.</p>
+      <CatalogRows songs={album.tracks} showAlbum={false} numbered label={album.title} />
+      <p className="fineprint">{full ? "Songs play in full without downloading. Download the ones you want to keep. Both come from free sources such as YouTube."
+        : `Previews are 30-second clips from ${sourceLabel(album.source)}.`}</p>
     </div>
   );
 }

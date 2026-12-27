@@ -108,14 +108,14 @@ export function DiscoverPage() {
           : discover.error ? <Notice title="Couldn't reach the catalogs">{discover.error.message}</Notice>
           : !discover.data?.songs.length ? (
             <Empty title="Nothing new to show yet">
-              Once you have a few favourite artists, new songs you don't own turn up here to download.
+              Once you have a few favourite artists, new songs you don't own turn up here to play.
             </Empty>
           ) : (
             <>
               {discover.data.because.map((g) => (
                 <div className="newFrom" key={g.artist}>
                   <h3>Because you listen to <ArtistLink name={g.artist} /></h3>
-                  <CatalogRows songs={g.songs} />
+                  <CatalogRows songs={g.songs} label="New for you" />
                 </div>
               ))}
             </>

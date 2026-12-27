@@ -13,10 +13,12 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.5.0",
+  version: "3.6.0",
   slides: [
+    { art: "tune", title: "Press play. That's it.", rows: ["Whole songs", "No download first", "Next songs kept ready", "Download if you want to keep it"],
+      say: "Hey, it's Nova. Any song you find now plays in full, no download needed. The first one takes a few seconds to find, and the next ones in your queue get ready while you listen, and downloading is there for the ones you want to keep." },
     { art: "portal", title: "The black hole is watching you",
-      say: "Hey, it's Nova. Before the drop, the black hole opens one gold eye and looks round. Then it splits in two, one red and one violet, and they land on whoever is staring at you." },
+      say: "Before the drop, the black hole opens one gold eye and looks round. Then it splits in two, one red and one violet, and they land on whoever is staring at you." },
     { art: "stage", title: "Everybody stops",
       say: "The performer, the giant in the sky and the one in the ASTROWORLD mountain all have those eyes. They stop dead, they stare, and on the drop their pupils swallow you." },
     { art: "sync", title: "Visuals that hit on the beat",

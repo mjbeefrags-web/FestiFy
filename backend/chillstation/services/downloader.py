@@ -165,6 +165,11 @@ def enrich_from_catalog(job: DownloadJob) -> None:
             return
 
 
+def get_ready() -> None:
+    """Load the finder, which takes over a second, before somebody presses play."""
+    import yt_dlp  # noqa: F401
+
+
 def _ydl(settings: Settings, extra: dict | None = None):
     from yt_dlp import YoutubeDL
 

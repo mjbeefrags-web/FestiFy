@@ -3,7 +3,7 @@
   "info": {
     "title": "Festi",
     "description": "Your music library, downloader and player.",
-    "version": "3.3.0"
+    "version": "3.5.0"
   },
   "paths": {
     "/api/v1/health": {
@@ -889,6 +889,27 @@
             "schema": {
               "type": "integer",
               "title": "Album Id"
+            }
+          },
+          {
+            "name": "w",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "96",
+                    "320",
+                    "640"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "W"
             }
           }
         ],
@@ -2488,10 +2509,169 @@
           }
         }
       }
+    },
+    "/api/v1/stream": {
+      "get": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Stream",
+        "operationId": "stream_api_v1_stream_get",
+        "parameters": [
+          {
+            "name": "title",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "Title"
+            }
+          },
+          {
+            "name": "artist",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Artist"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "default": "",
+              "title": "Key"
+            }
+          },
+          {
+            "name": "duration",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 86400,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Duration"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stream/ahead": {
+      "post": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Ahead",
+        "description": "The next songs in somebody's queue: have them ready before they are needed.",
+        "operationId": "ahead_api_v1_stream_ahead_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AheadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stream/cache": {
+      "get": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Cache",
+        "operationId": "cache_api_v1_stream_cache_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StreamCacheOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "stream"
+        ],
+        "summary": "Clear Cache",
+        "operationId": "clear_cache_api_v1_stream_cache_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AheadIn": {
+        "properties": {
+          "songs": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogSong"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Songs"
+          }
+        },
+        "type": "object",
+        "title": "AheadIn"
+      },
       "AlbumDetail": {
         "properties": {
           "id": {
@@ -4581,6 +4761,29 @@
           "status"
         ],
         "title": "StatusIn"
+      },
+      "StreamCacheOut": {
+        "properties": {
+          "songs": {
+            "type": "integer",
+            "title": "Songs"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "songs",
+          "bytes",
+          "limit"
+        ],
+        "title": "StreamCacheOut"
       },
       "SuggestionIn": {
         "properties": {

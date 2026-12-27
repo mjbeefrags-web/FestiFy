@@ -96,11 +96,12 @@ website on GitHub Pages. Step by step in **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
 ## A note on music and copyright
 
-Festi downloads audio from public sources for personal use, the way a
+Festi plays and downloads audio from public sources for personal use, the way a
 browser extension or `yt-dlp` does. You are responsible for how you use it and
 for the rights in your country. Support the artists you love. A **public** hosted
 instance should run in browse-and-preview mode (`CHILL_DOWNLOADS=false`) unless the
-operator has the rights to do otherwise.
+operator has the rights to do otherwise. That turns off full songs as well as downloads.
+Songs played without downloading are kept in a cache of `CHILL_STREAM_CACHE_MB` (1024 by default).
 
 ## License
 

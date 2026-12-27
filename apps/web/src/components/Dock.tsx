@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import type { CatalogSong } from "../api/client";
 import { setLiked } from "../lib/actions";
 import { mmss } from "../lib/format";
 import { native } from "../lib/native";
@@ -8,10 +9,17 @@ import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
 import { VibeChip } from "./Aura";
 import { openFestival, useFestival, warmFestival } from "../festival/prefs";
+import { DownloadButton, useJobsByKey } from "./downloads";
 import { FestRing } from "./FestRing";
 import { Icon } from "./Icon";
 import { Art } from "./tracks";
 import { openMenu, type MenuItem } from "./ui";
+
+/** A song you are streaming: one press keeps it. */
+export function KeepButton({ song }: { song: CatalogSong }) {
+  const jobs = useJobsByKey();
+  return <DownloadButton song={song} job={jobs.get(song.key)} />;
+}
 
 export function Timeline({ className = "timeline" }: { className?: string }) {
   const time = usePlayer((s) => s.time);
@@ -83,6 +91,18 @@ export function sleepMenu(): MenuItem[] {
   ];
 }
 
+/** The station is still looking for a song it doesn't have. Not said for one that starts at once. */
+function useFinding(): boolean {
+  const waiting = usePlayer((s) => Boolean(s.current?.song && s.buffering && s.playing && s.time === 0));
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    if (!waiting) return setLong(false);
+    const timer = setTimeout(() => setLong(true), 400);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  return waiting && long;
+}
+
 export function Dock() {
   const current = usePlayer((s) => s.current);
   const panel = usePlayer((s) => s.panel);
@@ -91,6 +111,7 @@ export function Dock() {
   const time = usePlayer((s) => s.time);
   const duration = usePlayer((s) => s.duration);
   const visits = useFestival((s) => s.visits);
+  const finding = useFinding();
   const { togglePanel, setStage } = usePlayer.getState();
 
   return (
@@ -103,7 +124,7 @@ export function Dock() {
         <div className="dockMeta">
           {current?.albumId ? <Link className="dockTitle" to={`/album/${current.albumId}`}>{current.title}</Link>
             : <span className="dockTitle">{current?.title ?? "Nothing playing"}</span>}
-          <span className="dockArtist">{current ? current.artist : "Pick a song to start"}</span>
+          <span className="dockArtist">{finding ? "Finding the full song…" : current ? current.artist : "Pick a song to start"}</span>
         </div>
         {current?.id && (
           <button type="button" className="iconBtn small likeBtn" aria-pressed={current.liked}
@@ -112,6 +133,7 @@ export function Dock() {
             <Icon name="heart" className="icon off" /><Icon name="heart-fill" className="icon on" />
           </button>
         )}
+        {current?.song && <KeepButton song={current.song} />}
       </div>
       <div className="dockCenter">
         <Controls />
