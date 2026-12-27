@@ -2,7 +2,8 @@
 #
 # A push to chillstation-rebuild that changes an app is tested, given the next version number, built for
 # Windows, macOS, Linux, Android and Docker, and published as ONE GitHub release. Nothing is published
-# unless every test and every build passed. After that:
+# unless every test and the Windows, Linux and Android builds passed. The Mac file joins when it's ready:
+# if GitHub had no Mac free, "Re-run failed jobs" on the run adds it later. After that:
 #   - installed desktop apps find it, download it and show "Restart to update"
 #   - web apps of an updated station show "Update now"
 #   - the website's download buttons always point at the newest release
@@ -36,12 +37,6 @@ concurrency:
   group: release
   cancel-in-progress: false
 
-env:
-  PYTHON_VERSION: "3.13"
-  NODE_VERSION: "22"
-  # Builds are unsigned: never let electron-builder look for a local certificate.
-  CSC_IDENTITY_AUTO_DISCOVERY: "false"
-
 jobs:
   tests:
     uses: ./.github/workflows/ci.yml
@@ -61,87 +56,24 @@ jobs:
           echo "version=$(node scripts/version.mjs next)" >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
-  build:
-    name: ${{ matrix.name }}
+  windows:
+    name: Windows
     needs: version
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            name: Windows
-            target: win
-            artifact: windows
-            files: |
-              apps/desktop/release/*.exe
-              apps/desktop/release/*.blockmap
-              apps/desktop/release/latest*.yml
-          - os: macos-latest
-            name: macOS
-            target: mac
-            artifact: macos
-            files: |
-              apps/desktop/release/*.dmg
-              apps/desktop/release/latest*.yml
-          - os: ubuntu-latest
-            name: Linux
-            target: linux
-            artifact: linux
-            files: |
-              apps/desktop/release/*.AppImage
-              apps/desktop/release/latest*.yml
-    steps:
-      - uses: actions/checkout@v4
+    uses: ./.github/workflows/desktop.yml
+    with: { os: windows-latest, target: win, version: "${{ needs.version.outputs.version }}" }
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: ${{ env.PYTHON_VERSION }}
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
+  linux:
+    name: Linux
+    needs: version
+    uses: ./.github/workflows/desktop.yml
+    with: { os: ubuntu-latest, target: linux, version: "${{ needs.version.outputs.version }}" }
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - run: pip install -r backend/requirements-dev.txt
-      - run: npm ci
-
-      - run: node scripts/version.mjs set ${{ needs.version.outputs.version }}
-
-      # One static ffmpeg for every platform, from the imageio-ffmpeg wheel.
-      # It is a self-contained build, so users do not need ffmpeg installed.
-      - name: Bundle ffmpeg with the server
-        shell: bash
-        run: |
-          python -m pip install imageio-ffmpeg
-          python - <<'PY'
-          import os, pathlib, shutil
-          import imageio_ffmpeg
-          src = imageio_ffmpeg.get_ffmpeg_exe()
-          dest = pathlib.Path("backend/vendor/ffmpeg")
-          dest.mkdir(parents=True, exist_ok=True)
-          out = dest / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")
-          shutil.copy2(src, out)
-          if os.name != "nt":
-              os.chmod(out, 0o755)
-          print(src, "->", out)
-          PY
-
-      - run: npm run build -w apps/web
-      - run: npm run server:build -w apps/desktop
-
-      - name: Build the installer (no upload yet)
-        working-directory: apps/desktop
-        run: npx electron-builder --${{ matrix.target }} --publish never
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: release-${{ matrix.artifact }}
-          path: ${{ matrix.files }}
-          if-no-files-found: error
-          retention-days: 7
+  # GitHub sometimes has no Mac free and gives up. Nobody else waits for it: see mac-publish.
+  mac:
+    name: macOS
+    needs: version
+    uses: ./.github/workflows/desktop.yml
+    with: { os: macos-latest, target: mac, version: "${{ needs.version.outputs.version }}" }
 
   android:
     name: Android
@@ -164,7 +96,7 @@ jobs:
 
   publish:
     name: Publish one release
-    needs: [tests, version, build, android]
+    needs: [tests, version, windows, linux, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -172,9 +104,17 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          pattern: release-* # not the Docker build record, which can't always be fetched
+          pattern: release-@(win|linux|android)
           path: dist
           merge-multiple: true
+
+      # Until this version's Mac file is ready, the Mac link gives the last one that is.
+      - name: Keep the last Mac file for now
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern Festi.dmg --pattern latest-mac.yml --dir dist
+          sed -n 's/^version: //p' dist/latest-mac.yml > mac-version
 
       - name: List the files that will be published
         run: |
@@ -184,7 +124,7 @@ jobs:
       - name: Write what's new
         run: |
           last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
-          { cat .github/release-notes.md; printf '\n**New since %s**\n' "${last:-the start}"; git log --no-merges --format='- %s' ${last:+$last..}HEAD; } > notes.md
+          { cat .github/release-notes.md; printf '\n_The Mac file here is still %s. This version replaces it as soon as its build is done._\n' "$(cat mac-version)"; printf '\n**New since %s**\n' "${last:-the start}"; git log --no-merges --format='- %s' ${last:+$last..}HEAD; } > notes.md
 
       - uses: softprops/action-gh-release@v2
         with:
@@ -194,6 +134,24 @@ jobs:
           body_path: notes.md
           files: dist/*
           fail_on_unmatched_files: true
+
+  mac-publish:
+    name: Add the Mac file
+    needs: [version, mac, publish]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-mac
+          path: dist
+      - run: |
+          gh release upload "$TAG" dist/* --clobber
+          gh release view "$TAG" --json body --jq .body | grep -v '^_The Mac file here is still' > notes.md
+          gh release edit "$TAG" --notes-file notes.md
 
   docker:
     name: Docker image

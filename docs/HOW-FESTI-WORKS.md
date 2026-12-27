@@ -114,7 +114,9 @@ rest by themselves:
 The rules it follows:
 
 - **Nothing is published if a test or a build fails.** People keep the version they have. (Testing and building run at
-  the same time to save time, but publishing waits for all of it.)
+  the same time to save time, but publishing waits for both.)
+- **The Mac is the exception.** GitHub sometimes has no Mac free, so nobody waits for it. Its file is added to the release
+  when it's done.
 - **Only pushes that change an app are released.** Changing just a guide like this one doesn't make a new version.
 - **You can push without releasing.** Put `[no release]` in the commit message.
 - **You can pick a bigger number** for a big update: `npm run release -- minor` gives 3.6.0, and `-- major` gives 4.0.0.
@@ -159,8 +161,8 @@ Say you want a sleep timer.
    git push
    ```
 
-6. **Watch it if you like:** <https://github.com/mjbeefrags-web/FestiFy/actions>. A green tick means it's out, and red
-   means nothing was published.
+6. **Watch it if you like:** <https://github.com/mjbeefrags-web/FestiFy/actions>. A green tick means it's out. If it's red,
+   see [part 10](#10-when-something-goes-wrong).
 
 There is no step 7. The number, the installers, the release and the update buttons happen by themselves.
 
@@ -208,7 +210,8 @@ to. Friends get the website link, and their Festi holds their own music.
 | What you see | What it means | What to do |
 |---|---|---|
 | A red cross on GitHub after a push | A test or a build failed, and nothing was published | Open it, read the last lines of the red step, fix it, push again |
-| Red, but only on the Mac or Android step, and the message is about a download or a server | GitHub had a bad moment | Press **Re-run failed jobs** |
+| Red, but only on the macOS step | GitHub had no Mac free. Everything else **is** released, and the Mac link still gives the last Mac version. | Press **Re-run failed jobs** later, and the Mac file is added |
+| Red, and the message is about a download or a server | GitHub had a bad moment | Press **Re-run failed jobs** |
 | Green, but the PC app doesn't say anything | It looks every 30 minutes | Right-click the Festi icon by the clock, **Check for updates** |
 | The phone doesn't show the button | The PC hasn't updated yet | Update the PC first |
 | The web app link doesn't open | Festi isn't running on the PC | Open Festi |
