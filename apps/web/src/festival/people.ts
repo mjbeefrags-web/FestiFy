@@ -1,6 +1,7 @@
 /** Drawing the people Blender made: their shapes as geometry, every pose of every move in one texture, and the shader code that bends one to the other. */
 import * as THREE from "three";
 import type { People, Shape } from "./assets";
+import { reordered } from "./order";
 
 /** The table of poses is folded into columns this tall: phones have a limit on how tall a texture can be. */
 const TALL = 2048;
@@ -69,11 +70,15 @@ export function poseTexture(p: People): THREE.DataTexture {
 }
 export const fit = (p: People): THREE.Vector3 => new THREE.Vector3(p.scale, p.shift, p.bones.length);
 
+/** Each body's triangles, neighbours together. Worked out once, however many troupes share it. */
+const orders = new WeakMap<Shape, Uint16Array>();
+const orderOf = (s: Shape): Uint16Array => { let o = orders.get(s); if (!o) orders.set(s, o = reordered(s.index, s.position.length / 4)); return o; };
+
 /** One body, ready to have a crowd's worth of instances hung on it. */
 export function bodyOf(s: Shape): THREE.InstancedBufferGeometry {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(s.position, 4, true)); g.setAttribute("normal", new THREE.BufferAttribute(s.normal, 4, true));
   g.setAttribute("aBone", new THREE.BufferAttribute(s.bone, 4)); g.setAttribute("aWeight", new THREE.BufferAttribute(s.weight, 4, true)); g.setAttribute("aPaint", new THREE.BufferAttribute(s.paint, 4));
   if (s.uv) g.setAttribute("aSheet", new THREE.BufferAttribute(s.uv, 2, true));
-  g.setIndex(new THREE.BufferAttribute(s.index, 1)); g.instanceCount = 0; return g;
+  g.setIndex(new THREE.BufferAttribute(orderOf(s), 1)); g.instanceCount = 0; return g;
 }

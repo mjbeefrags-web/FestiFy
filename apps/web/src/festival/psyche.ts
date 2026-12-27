@@ -14,6 +14,7 @@ import { pulse } from "./pulse";
 const VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }";
 const FRAG = /* glsl */ `
   uniform sampler2D tNow, tPrev, tOld; uniform float uGhost, uVeil, uBlur, uWhite, uInk, uT, uB, uKick, uAsp, uTrails, uKal, uMelt, uGlitch, uVhs, uHeat, uFish, uTun, uPull, uSize, uOut, uWorld, uDeep, uBass; uniform float uMask, uDoor, uKind; uniform vec2 uDoorAt; uniform sampler2D tShow; uniform vec2 uHoleAt; uniform vec3 uA, uB2, uC, uInkC; uniform float uOpen, uPart, uInto, uLook, uLid, uEyeS, uFace, uFold, uTurn, uClap, uFelt, uPark; uniform vec2 uEyeL, uEyeR; uniform vec4 uBand; varying vec2 vUv; ${NOISE} ${IRIS}
+  /*short*/
   /* ASTROWORLD: the same way down is a ride at a fair. Gold hoops with bulbs that run round them on the beat, bunting, two rails, and a blue sky in between */
   vec3 park(vec3 was, float z, float th, float r, float ring, float lap, float near) {
     vec3 gold = vec3(1.0, 0.60, 0.13), sky = mix(vec3(0.05, 0.22, 0.62), vec3(0.75, 0.86, 1.0), smoothstep(0.45, 0.75, fbm(vec2(th * 2.2, z * 0.7)))); float turn = th / 6.28318 + 0.5, id = mod(floor(turn * 28.0), 4.0);
@@ -143,12 +144,23 @@ const FRAG = /* glsl */ `
     gl_FragColor = vec4(col, 1.0);
   }`;
 
+/**
+ * Most of that program is places to go: the hole, the eyes, the doors, the tunnel. A graphics card pays for all of it even
+ * when none of them is there, so there is a short one without them, for the rest of the time. It draws exactly the same.
+ */
+const PLACES = ["uMask", "uPull", "uSize", "uOut", "uWorld", "uOpen", "uTun"] as const;
+export type Dials = Record<(typeof PLACES)[number], number>;
+const SHORT = FRAG.replace("/*short*/", PLACES.map((p) => `#define ${p} 0.0`).join("\n"));
+const between = (v: number) => v > 0 && v < 1;
+/** Nothing is open: the short program will do. */
+export const ordinary = (d: Dials): boolean => d.uMask + d.uPull + d.uSize + d.uWorld + d.uOpen <= 0 && !between(d.uOut) && !between(d.uTun);
+
 type Dial = "uHole" | "uTrails" | "uKal" | "uMelt" | "uGlitch" | "uVhs" | "uHeat" | "uFish";
 const DIAL: Record<Exclude<FxId, "none" | "tunnel">, Dial> = { trails: "uTrails", kaleido: "uKal", melt: "uMelt", glitch: "uGlitch", vhs: "uVhs", thermal: "uHeat", fisheye: "uFish", blackhole: "uHole" };
 const DIALS = Object.values(DIAL);
 
 export class Psyche extends Pass {
-  private mat: THREE.ShaderMaterial; private quad: FullScreenQuad; private prev: THREE.WebGLRenderTarget; private keep: THREE.WebGLRenderTarget;
+  private mat: THREE.ShaderMaterial; private short: THREE.ShaderMaterial; private quad: FullScreenQuad; private prev: THREE.WebGLRenderTarget; private keep: THREE.WebGLRenderTarget;
   /** What the show wants, 0..1 each. */
   readonly want: Partial<Record<FxId, number>> = {};
   /** The lens the current camera has on. */
@@ -163,6 +175,8 @@ export class Psyche extends Pass {
   /** 0..1 blown out, and 0..1 everything in `inkColour`. */
   white = 0; ink = 0; readonly inkColour = new THREE.Color();
   private old: THREE.WebGLRenderTarget; private copy: THREE.ShaderMaterial;
+  /** Whether what the trails are made of moves on this frame. See Pace. */
+  step = true;
   /** Reduced motion: only the still ones (colour, not movement). */
   calm = false;
 
@@ -174,6 +188,7 @@ export class Psyche extends Pass {
     const u: Record<string, THREE.IUniform> = { tNow: { value: null }, uMask: { value: 0 }, uDoor: { value: 0 }, uKind: { value: 0 }, uDoorAt: { value: this.doorAt }, tPrev: { value: this.prev.texture }, tOld: { value: this.old.texture }, uGhost: { value: 0 }, uVeil: { value: 0 }, uBlur: { value: 0 }, uWhite: { value: 0 }, uInk: { value: 0 }, uInkC: { value: this.inkColour }, uT: { value: 0 }, uB: { value: 0 }, uKick: { value: 0 }, uAsp: { value: 1 }, uTun: { value: 1 }, uPull: { value: 0 }, uSize: { value: 0 }, uOut: { value: 0 }, uWorld: { value: 0 }, uDeep: { value: 0 }, uBass: { value: 0 }, tShow: { value: null }, uHoleAt: { value: this.holeAt }, uOpen: { value: 0 }, uPart: { value: 0 }, uInto: { value: 0 }, uLook: { value: 0 }, uLid: { value: 0 }, uEyeS: { value: 0.11 }, uFace: { value: 0 }, uFold: { value: 8 }, uTurn: { value: 0 }, uClap: { value: 0 }, uFelt: { value: 0 }, uPark: { value: 0 }, uEyeL: { value: this.eyeL }, uEyeR: { value: this.eyeR }, uBand: { value: this.band }, uA: { value: pal.a }, uB2: { value: pal.b }, uC: { value: pal.c } };
     for (const d of DIALS) u[d] = { value: 0 };
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, depthTest: false, depthWrite: false });
+    this.short = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SHORT, uniforms: u, depthTest: false, depthWrite: false });
     this.quad = new FullScreenQuad(this.mat);
     this.enabled = false;
   }
@@ -219,12 +234,18 @@ export class Psyche extends Pass {
     this.enabled = on || this.tun < 1 || j.keep || j.ghost + j.veil + j.blur + this.white + this.ink > 0.001;
   }
   setSize(w: number, h: number): void { this.old.setSize(w, h); this.prev.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); this.keep.setSize(Math.max(2, w >> 1), Math.max(2, h >> 1)); this.mat.uniforms.uAsp.value = w / Math.max(1, h); }
+  /** Have both programs ready, so that neither the first trail nor the first hole makes the picture stutter. */
+  prepare(r: THREE.WebGLRenderer): void {
+    const flat = new THREE.PlaneGeometry(2, 2), all = new THREE.Group(), to = r.getRenderTarget(); all.add(new THREE.Mesh(flat, this.short), new THREE.Mesh(flat, this.mat));
+    r.setRenderTarget(this.prev); void r.compileAsync(all, new THREE.OrthographicCamera()).catch(() => undefined).then(() => flat.dispose()); r.setRenderTarget(to);
+  }
   render(r: THREE.WebGLRenderer, write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget): void {
-    const u = this.mat.uniforms; u.tNow.value = read.texture; u.tPrev.value = this.prev.texture;
-    if (this.join.keep) { this.copy.uniforms.t.value = read.texture; this.quad.material = this.copy; r.setRenderTarget(this.old); this.quad.render(r); this.quad.material = this.mat; }
-    if (u.uTrails.value > 0) { r.setRenderTarget(this.keep); this.quad.render(r); [this.prev, this.keep] = [this.keep, this.prev]; u.tPrev.value = this.keep.texture; }
+    const u = this.mat.uniforms, places = Object.fromEntries(PLACES.map((p) => [p, u[p].value as number])) as Dials, mat = ordinary(places) ? this.short : this.mat;
+    u.tNow.value = read.texture; u.tPrev.value = this.prev.texture; this.quad.material = mat;
+    if (this.join.keep) { this.copy.uniforms.t.value = read.texture; this.quad.material = this.copy; r.setRenderTarget(this.old); this.quad.render(r); this.quad.material = mat; }
+    if (u.uTrails.value > 0) { if (this.step) { r.setRenderTarget(this.keep); this.quad.render(r); [this.prev, this.keep] = [this.keep, this.prev]; } u.tPrev.value = this.keep.texture; }
     r.setRenderTarget(this.renderToScreen ? null : write); this.quad.render(r);
   }
-  dispose(): void { this.prev.dispose(); this.keep.dispose(); this.old.dispose(); this.copy.dispose(); this.mat.dispose(); this.quad.dispose(); }
+  dispose(): void { this.prev.dispose(); this.keep.dispose(); this.old.dispose(); this.copy.dispose(); this.mat.dispose(); this.short.dispose(); this.quad.dispose(); }
 }
 const d_cut = (want: number, now: number) => Math.abs(want - now) > 0.4;

@@ -58,7 +58,9 @@ import { SetPieces } from "./setpieces";
 import { Swarm } from "./swarm";
 import type { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import type { Word } from "./setlist";
-import { Sharpness } from "./sharpness";
+import { loadPicture } from "./pictures";
+import { Pace, Sharpness } from "./sharpness";
+import { Warmer } from "./warm";
 import type { Section, ShowState } from "./types";
 import { Wild } from "./wild";
 
@@ -114,7 +116,7 @@ export class Festival {
   private mixed: Palette = { a: new THREE.Color(), b: new THREE.Color(), c: new THREE.Color() };
   private artTex: THREE.Texture | null = null;
   private artToken = 0;
-  private tier: (typeof TIERS)[Quality]; private sharpness: Sharpness;
+  private tier: (typeof TIERS)[Quality]; private sharpness: Sharpness; private pace = new Pace(); private warmer: Warmer;
   private stage!: StageBuild;
   private screens!: Screens;
   private cosmos!: Cosmos;
@@ -263,6 +265,7 @@ export class Festival {
     this.scene.fog = new THREE.FogExp2(0x05040a, 0.0065);
     this.setWorld(opts.world ?? "Main Stage");
     this.pal.a.copy(this.palTarget.a); this.pal.b.copy(this.palTarget.b); this.pal.c.copy(this.palTarget.c);
+    this.warmer = new Warmer(this.renderer, this.scene, this.camera);
     this.build();
     this.camera.layers.enable(FIELD_LAYER);
     this.composer = new EffectComposer(this.renderer);
@@ -283,6 +286,9 @@ export class Festival {
     this.composer.addPass(new OutputPass());
     this.composer.addPass(this.guard);
     this.resize();
+    this.psyche.prepare(this.renderer);
+    for (const g of [this.stage.group, this.sign.group, this.desk.group, this.tree.group, this.city.group, this.hand.group, this.crowd.group]) this.warmer.watch(g); // these arrive later
+    void this.warmer.warm(this.scene);
   }
 
   private build(): void {
@@ -323,6 +329,7 @@ export class Festival {
     s.add(this.screens.group, this.sign.group);
     this.stage.picture(this.screens.picture);
     this.company = new Company(this.tier.dancers, this.pal, this.tier.people);
+    this.company.ready = (body, pictures) => this.warmer.warm(body, pictures);
     this.company.onSplash = (x, z) => { this.crowd.shove(x, z); this.jolt = 0.8; };
     this.company.onBlow = (where) => { if (where === "wall") this.stage.blow(); this.jolt = where === "wall" ? 1 : 0.5; };
     s.add(this.company.group);
@@ -424,15 +431,13 @@ export class Festival {
   setArt(url: string | null): void {
     const token = ++this.artToken;
     if (!url) { this.screens.art(null); return; }
-    const loader = new THREE.TextureLoader();
-    loader.setCrossOrigin("anonymous");
-    loader.load(url, (tex) => {
+    void loadPicture(url).then((tex) => {
       if (token !== this.artToken) { tex.dispose(); return; }
       tex.colorSpace = THREE.SRGBColorSpace;
       this.artTex?.dispose();
       this.artTex = tex;
       this.screens.art(tex);
-    }, undefined, () => { if (token === this.artToken) this.screens.art(null); });
+    }).catch(() => { if (token === this.artToken) this.screens.art(null); });
   }
 
   private targetDpr(): number {
@@ -740,7 +745,7 @@ export class Festival {
   // ------------------------------------------------------------------ frame
 
   update(s: ShowState): void {
-    const dt = Math.min(0.1, s.dt), clock = performance.now(), real = realTime(dt, clock - this.lastFrame);
+    const dt = Math.min(0.1, s.dt), step = this.pace.tick(dt), clock = performance.now(), real = realTime(dt, clock - this.lastFrame);
     this.lastFrame = clock;
     this.time += dt;
     const t = this.time;
@@ -801,7 +806,7 @@ export class Festival {
     const fv = view(feedShot, { since: (b / 8 - feedAt) * 8 * (60 / (s.bpm || 126)), beat: s.beat, phase: s.beatPhase, energy: e, hero, seed: feedAt, gentle: this.gentle, tall: false, crew: this.company.crew(feedAt), line: this.company.line }), fc = this.screens.feedCam;
     fc.position.set(...fv.pos); fc.up.set(0, 1, 0); fc.lookAt(fv.look[0], fv.look[1], fv.look[2]);
     if (fc.fov !== fv.fov) { fc.fov = Math.min(80, fv.fov); fc.updateProjectionMatrix(); }
-    this.screens.update({ t, dt, beat: b, kick: k, bass: s.bass, energy: e, vocal: s.vocal, calm: this.gentle,
+    this.screens.update({ t, dt, step, beat: b, kick: k, bass: s.bass, energy: e, vocal: s.vocal, calm: this.gentle,
       bright: Math.min(1.15, M) * (0.55 + (f.state.screen?.level ?? 0.5) * 0.55) * (1 - this.voidness * 0.97) * (1 + this.accent * 0.25) * (1 + this.flood * 0.35) * (1 - Math.min(1, this.pieces.lift / 5) * 0.62) }, this.scene, true);
 
     // --- the company
@@ -816,7 +821,7 @@ export class Festival {
       for (let i = 0; i < 3; i++) { const w = a + i * 2.1; this.particles.spawn({ x: MARK.x + Math.sin(w) * r, y: this.stage.deckY + 0.2, z: MARK.z + Math.cos(w) * r, vx: Math.sin(w) * 4.5, vy: 0.5 + Math.random(), vz: Math.cos(w) * 4.5, r: 0.05, g: 0.056, b: 0.07, life: 1.9, size: 1.1, gravity: 0.1, drag: 1.7, grow: 2.4 }); }
     }
     this.company.lift = this.pieces.lift; this.company.fight = D; this.company.tree = D?.tree ?? 0;
-    this.city.update({ t, dt, up: D && this.set !== "summit" ? Math.min(1, D.up * 1.9) * (1 - D.down) : 0, kick: k, level: M, calm: this.gentle }); this.titan(dt, b * half);
+    this.city.update({ t, dt, up: D && this.set !== "summit" ? Math.min(1, D.up * 1.9) * (1 - D.down) : 0, kick: k, level: M, calm: this.gentle }); this.titan(dt, b * half, step);
     this.tree.update({ t, grow: this.set === "summit" ? 0 : D?.tree ?? 0, kick: k, level: M }); this.desk.update({ beat: b * half, kick: k, level: M * (1 - this.voidness) });
     const onBeat = Math.floor(b * half + 1e-6); if (D?.blow && s.playing && onBeat !== this.blowAt) { this.blowAt = onBeat; this.lands(D.blow); }
     if (this.vibe && s.playing && big) this.air.update(dt, this.vibe.weather, b, e, (p) => this.particles.spawn(p));
@@ -890,7 +895,7 @@ export class Festival {
     // Pyro sparkler fountains along the lip right after a drop
     if (this.gerbTime > 0) {
       this.gerbTime -= dt;
-      for (const x of [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45]) gerb(this.particles, x * this.stage.width, this.stage.deckY, this.stage.lipZ + 0.5);
+      if (step) for (const x of [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45]) gerb(this.particles, x * this.stage.width, this.stage.deckY, this.stage.lipZ + 0.5);
     }
 
     // Wet stage: glossier under the drop, flames light it up too
@@ -925,7 +930,7 @@ export class Festival {
       glow: Math.min(1.2, M) * (this.surreal && sec === "drop" && !this.blown && s.sectionBar >= 2 && s.sectionBar < 6 ? fieldPulse(b) : 1) * (0.6 + e * 0.95) * (1 - this.voidness * 0.8) + cosmos.glow * 0.7, flood: this.flood, heat: Math.min(1, this.flames.heat + this.wild.heat * 0.35 + this.pieces.level.ritual * 0.4), strobe: this.strobe, fog: (this.scene.fog as THREE.FogExp2).density * 1.6,
     });
     this.fireworks.update(fdt);
-    this.particles.update(fdt);
+    this.particles.update(fdt, step);
     this.confetti.update(fdt, t);
 
     this.crowd.vice = this.vice;
@@ -981,14 +986,14 @@ export class Festival {
     this.bloom.strength = 0.45 + e * 0.2 + (sec === "drop" ? k * 0.15 : 0) + this.strobe * 0.15;
     if (this.lens) {
       const lu = this.lens.uniforms;
-      lu.uTime.value = t;
+      if (step) lu.uTime.value = t; // the grain
       lu.uAberr.value = this.gentle ? 0 : (sec === "drop" ? 0.008 + k * 0.012 : 0.005) + this.punch * 0.03;
       lu.uVignette.value = 0.85 + this.tension * 0.3;
       lu.uGrain.value = 0.02;
       lu.uFlash.value = this.punch > 0.9 && !this.gentle ? (this.punch - 0.9) * 2 : 0;
       lu.uWarm.value = this.flames.heat * 0.12 * M;
     }
-    this.guard.enabled = this.photosafe; this.guard.tick(dt);
+    this.guard.enabled = this.photosafe; this.guard.tick(dt); this.psyche.step = step;
     this.composer.render(dt);
     this.adapt(dt);
   }
@@ -1011,14 +1016,14 @@ export class Festival {
     for (let i = 0; i < 150; i++) { const r = () => Math.random() - 0.5; this.particles.spawn({ x: r() * 60, y: 0.1, z: 8 + Math.random() * 44, vx: r() * 2, vy: 2 + Math.random() * 6, vz: r() * 2, r: 0.075, g: 0.062, b: 0.052, life: 1.4 + Math.random(), size: 0.3 + Math.random() * 0.7, gravity: 5, drag: 0.9, grow: 0.8 }); }
   }
   /** What the big one is up to between blows: the tank off its tower and over everybody's heads; the smoke, in and out. */
-  private titan(dt: number, beat: number): void {
+  private titan(dt: number, beat: number, step: boolean): void {
     const D = this.over, p = ((beat % 8) + 8) % 8, G = this.company, r = () => Math.random() - 0.5, T = this.city.tub, on = D?.phase === "fight" && D.down === 0; let home = true; this.duck = 0;
     if (on && D.giant === "g.hurl") {
       const L = G.colossal_("hand.L", [0.70, 0.95, 0.04]), R = G.colossal_("hand.R", [-0.70, 0.95, 0.04]);
       if (L && R) {
         const mid = L.add(R).multiplyScalar(0.5); if (p < 4) this.hands_.copy(mid); else mid.copy(this.hands_.y > 5 ? this.hands_ : mid); mid.y += 2.4;
         const q = tankAt(p, TUB, mid); T.makeRotationX(q.spin).setPosition(q.x, q.y, q.z); if (!q.size) T.scale(this.none); home = false; this.grown = 0; this.duck = p > 4.1 && p < 6.0 ? 1 : 0;
-        if (q.flying) for (let i = 0; i < 3; i++) this.particles.spawn({ x: q.x + r() * 4, y: q.y + r() * 4, z: q.z + r() * 4, vx: r() * 2, vy: r() * 2, vz: 4, r: 0.10, g: 0.09, b: 0.085, life: 1.6, size: 0.25 + Math.random() * 0.5, gravity: 5, drag: 0.6, grow: 0.6 }); // bits of the tower come with it
+        if (q.flying && step) for (let i = 0; i < 3; i++) this.particles.spawn({ x: q.x + r() * 4, y: q.y + r() * 4, z: q.z + r() * 4, vx: r() * 2, vy: r() * 2, vz: 4, r: 0.10, g: 0.09, b: 0.085, life: 1.6, size: 0.25 + Math.random() * 0.5, gravity: 5, drag: 0.6, grow: 0.6 }); // bits of the tower come with it
         if (p < 4) this.crashed = false; else if (!this.crashed && p >= LANDS_AT) { // and down behind the last of them
           this.crashed = true; this.quakes(); this.onFeel?.("hit"); this.flames.fire(0.6, [0, 5]);
           for (let i = 0; i < 220; i++) { const a = Math.random() * Math.PI * 2, v = 3 + Math.random() * 15; this.particles.spawn({ x: q.x + r() * 5, y: 1 + Math.random() * 3, z: q.z + r() * 5, vx: Math.cos(a) * v, vy: 3 + Math.random() * 14, vz: Math.sin(a) * v, r: 0.17, g: 0.13, b: 0.10, life: 2.8, size: 0.14 + Math.random() * 0.6, gravity: 9.8, drag: 0.15 }); }
@@ -1199,6 +1204,7 @@ export class Festival {
   get pixelRatio(): number { return this.dpr; }
 
   dispose(): void {
+    this.warmer.dispose();
     this.particles.dispose();
     this.wet?.dispose();
     this.band.dispose(); this.sign.dispose(); this.desk.dispose(); this.tree.dispose(); this.city.dispose();

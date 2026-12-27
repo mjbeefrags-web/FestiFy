@@ -272,7 +272,7 @@ export class Screens {
   seed(v: number): void { this.u.uSeed.value = v; }
 
   /** Draw this frame's picture. Call before the main render. */
-  update(s: { t: number; dt: number; beat: number; kick: number; bass: number; energy: number; vocal: number; bright: number; calm: boolean }, scene: THREE.Scene, feedOn: boolean): void {
+  update(s: { t: number; dt: number; beat: number; kick: number; bass: number; energy: number; vocal: number; bright: number; calm: boolean; /** Whether the cameras on stage may take a picture on this frame. See Pace. */ step: boolean }, scene: THREE.Scene, feedOn: boolean): void {
     const u = this.u, r = this.renderer;
     u.uT.value = s.t; u.uB.value = s.beat; u.uKick.value = s.calm ? s.kick * 0.3 : s.kick; u.uBass.value = s.bass; u.uEnergy.value = s.energy; u.uVocal.value = s.vocal;
     this.mixU.value = Math.min(1, this.mixU.value + s.dt / 0.55);
@@ -280,7 +280,7 @@ export class Screens {
     this.wave.value = s.calm ? 0 : 0.1 + s.energy * 0.35;
     const to = r.getRenderTarget(), tone = r.toneMapping;
     r.toneMapping = THREE.NoToneMapping;
-    if (feedOn && this.frame++ % 2 === 0) { r.setRenderTarget(this.feed); r.clear(); r.render(scene, this.feedCam); }
+    if (feedOn && s.step && this.frame++ % 2 === 0) { r.setRenderTarget(this.feed); r.clear(); r.render(scene, this.feedCam); }
     this.quad.material = this.mat(this.program);
     r.setRenderTarget(this.now); r.render(this.flat, this.lens);
     r.setRenderTarget(to); r.toneMapping = tone;

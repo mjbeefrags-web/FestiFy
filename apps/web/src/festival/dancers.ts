@@ -5,7 +5,7 @@
  */
 import * as THREE from "three";
 import type { FormationId, MoveId } from "../show/plan";
-import { drawingOf, isToy, loadStar, sheetsOf, type People, loadPeople, rowAt, type Shape, type Star, type StarId } from "./assets";
+import { drawingOf, isToy, loadStar, sheetsOf, type People, loadPeople, rowAt, type Shape, type StarId } from "./assets";
 import type { FigureId } from "../show/figures";
 import { DESK, rises } from "./desk";
 import { TREE } from "./tree";
@@ -18,6 +18,7 @@ import type { Palette } from "./fixtures";
 import { IRIS, NOISE } from "./glsl";
 import { bodyOf, CLOTH, fit, poseTexture, SKIN } from "./people";
 import { LANDS } from "./marks";
+import { loadPicture } from "./pictures";
 
 /** People on a stage this size need to be a little larger than life to read. */
 const SIZE = 1.26;
@@ -242,6 +243,8 @@ export class Company {
   colossal = true;
   /** A blow landed: on the slab, or on their own head. */
   onBlow: ((where: "wall" | "head") => void) | null = null;
+  /** Get a body and its pictures ready before anybody sees it. Set by the festival. */
+  ready: (body: THREE.Object3D, pictures?: THREE.Texture[]) => Promise<void> = () => Promise.resolve();
   private people: People | null = null; private troupes: Troupe[] = []; private mat: THREE.ShaderMaterial; private gone = false; private time = 0; private beat = 0;
   private star = new Actor("artist", 0, Role.Lead); private partners: Partner[] = [1, 2].map((i) => ({ a: new Actor("artist", 90 + i, Role.Lead), x: i === 1 ? 6 : -6, z: 2, face: 0 })); private dj = new Actor("dancer2", 77, Role.Dancer); private maestro: FigureId | null = null; private colossus = new Actor("artist", 0, Role.Giant); private dancers: Actor[]; private guests: Actor[];
   private spots: Spot[]; private from: Spot[]; private aside: { x: number; z: number }[]; private heights: number[]; private formation: FormationId = "off"; private moveSince = 0; private apart = 0; private shown = 0;
@@ -271,11 +274,13 @@ export class Company {
     this.bill(this.billed, this.maestro);
   }
   private everyone(): Actor[] { return [this.star, ...this.partners.map((q) => q.a), this.colossus, this.dj, ...this.dancers, ...this.guests]; }
-  private hire(kind: string, s: Shape, n: number, mat: THREE.ShaderMaterial): void {
+  /** With pictures of their own, they come on once those are ready: until then somebody stands in. */
+  private hire(kind: string, s: Shape, n: number, mat: THREE.ShaderMaterial, pictures: THREE.Texture[] = []): void {
     const g = bodyOf(s), attr = () => new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), t = { kind, at: attr(), body: attr(), move: attr() };
     g.setAttribute("aAt", t.at); g.setAttribute("aBody", t.body); g.setAttribute("aMove", t.move);
-    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.layers.enable(1); // the live cameras see the company
-    this.group.add(mesh); this.troupes.push({ mesh, ...t });
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = -10; mesh.layers.enable(1); // before the stage they hide; the live cameras see the company
+    this.group.add(mesh); const on = () => { if (!this.gone) this.troupes.push({ mesh, ...t }); else g.dispose(); }, ready = this.ready(mesh, pictures);
+    if (pictures.length) { mesh.visible = false; void ready.then(on); } else on();
   }
 
   /** Whose song it is: up to three with figures of their own. Nobody: the one with the helmet. Until a figure has arrived, that one stands in. */
@@ -287,11 +292,11 @@ export class Company {
     if (!this.people) return;
     for (const id of new Set<string>([...ids, ...(dj ? [dj] : []), ...(ids[0] === "rodeo" ? ["mind"] : [])])) if (!this.stars.has(id)) {
       const mat = new THREE.ShaderMaterial({ defines: isToy(id as StarId) ? { STAR: 1, SCULPT: 1 } : { STAR: 1 }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...this.mat.uniforms, uArt: { value: null }, uDye: { value: [] }, uSway: { value: id === "mind" ? this.heavy : this.sway }, uEyes: { value: 0 }, uPour: { value: 0 }, uSink: { value: -99 }, uSheet: { value: null }, uBumps: { value: null }, uShine: { value: null }, uEye: { value: new THREE.Vector4() }, uFly: { value: 0 }, uSpin: { value: 0 }, uWatch: { value: id === "mind" ? 1 : 0 }, uFelt: this.felt } }); this.stars.set(id, mat);
-      const who = id as StarId, sheets = sheetsOf(who), load = new THREE.TextureLoader(), pictures = sheets ? [sheets.colour, sheets.normal, sheets.gloss] : [drawingOf(who)];
-      void Promise.all([loadStar(who), ...pictures.map((u) => load.loadAsync(u))]).then(([s, ...art]) => {
-        const maps = art as THREE.Texture[]; if (this.gone) { maps.forEach((t) => t.dispose()); return; } maps[0].colorSpace = THREE.SRGBColorSpace; maps.forEach((t) => { t.anisotropy = sheets ? 8 : 4; });
-        if (sheets) { mat.uniforms.uSheet.value = maps[0]; mat.uniforms.uBumps.value = maps[1]; mat.uniforms.uShine.value = maps[2]; (mat.uniforms.uEye.value as THREE.Vector4).fromArray((s as Star).eye ?? [0.036, 1.685, 0.11, 0.0154]); } else mat.uniforms.uArt.value = maps[0];
-        const body = s as Star; mat.uniforms.uDye.value = Array.from({ length: 27 }, (_, i) => new THREE.Vector3(...body.dye.slice(i * 3, i * 3 + 3))); this.hire(id, body.meshes[this.detail], 2, mat);
+      const who = id as StarId, sheets = sheetsOf(who), pictures = sheets ? [sheets.colour, sheets.normal, sheets.gloss] : [drawingOf(who)];
+      void Promise.all([loadStar(who), ...pictures.map(loadPicture)]).then(([s, ...art]) => {
+        const maps = art; if (this.gone) { maps.forEach((t) => t.dispose()); return; } maps[0].colorSpace = THREE.SRGBColorSpace; maps.forEach((t) => { t.anisotropy = sheets ? 8 : 4; });
+        if (sheets) { mat.uniforms.uSheet.value = maps[0]; mat.uniforms.uBumps.value = maps[1]; mat.uniforms.uShine.value = maps[2]; (mat.uniforms.uEye.value as THREE.Vector4).fromArray(s.eye ?? [0.036, 1.685, 0.11, 0.0154]); } else mat.uniforms.uArt.value = maps[0];
+        const body = s; mat.uniforms.uDye.value = Array.from({ length: 27 }, (_, i) => new THREE.Vector3(...body.dye.slice(i * 3, i * 3 + 3))); this.hire(id, body.meshes[this.detail], 2, mat, maps);
       }).catch((e: unknown) => { this.stars.delete(id); console.warn("A performer didn't load.", e); });
     }
   }

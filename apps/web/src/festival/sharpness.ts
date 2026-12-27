@@ -33,5 +33,20 @@ export class Sharpness {
   }
 }
 
-/** The least time between two drawn frames, in ms: 60 a second on a phone, to keep it cool, 120 on a computer. */
-export const frameGap = (phone: boolean): number => 1000 / (phone ? 60 : 120) - 2;
+/**
+ * The least time between two drawn frames, in ms: 60 a second on a phone, to keep it cool, and on a computer every
+ * frame its screen shows, up to 165. Screens only take whole steps, so a limit a hair below what one can do halves it:
+ * the 120 there used to be here made a 164 Hz screen show 82.
+ */
+export const frameGap = (phone: boolean): number => phone ? 1000 / 60 - 2 : 1000 / 165 - 1.5;
+
+/** Seconds. Between 144 and 164 frames a second. */
+const STEP_GAP = 1 / 120 - 0.002;
+/**
+ * A few things move one step a frame, whatever the clock says: what a trail leaves behind, the grain, a spark's flicker.
+ * On a fast screen they would run at double speed. This says which frames they move on, so that they look the same.
+ */
+export class Pace {
+  private since = 1;
+  tick(dt: number): boolean { this.since += dt; if (this.since < STEP_GAP) return false; this.since = 0; return true; }
+}

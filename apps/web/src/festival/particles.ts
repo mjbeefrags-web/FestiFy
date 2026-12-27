@@ -49,7 +49,7 @@ export class Particles {
   private grav: Float32Array;
   private drag: Float32Array;
   private grow: Float32Array;
-  private flick: Uint8Array;
+  private flick: Float32Array;
   private next = 0;
   private geo: THREE.BufferGeometry;
   readonly material: THREE.ShaderMaterial;
@@ -66,7 +66,7 @@ export class Particles {
     this.grav = new Float32Array(capacity);
     this.drag = new Float32Array(capacity);
     this.grow = new Float32Array(capacity);
-    this.flick = new Uint8Array(capacity);
+    this.flick = new Float32Array(capacity);
     this.geo = new THREE.BufferGeometry();
     this.geo.setAttribute("position", new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute("aColor", new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
@@ -100,7 +100,8 @@ export class Particles {
     this.flick[i] = p.flicker ? 1 : 0;
   }
 
-  update(dt: number): void {
+  /** `step`: whether a flickering spark flickers on this frame. See Pace. */
+  update(dt: number, step = true): void {
     for (let i = 0; i < this.capacity; i++) {
       if (this.life[i] <= 0) { this.alpha[i] = 0; continue; }
       this.life[i] -= dt;
@@ -110,7 +111,7 @@ export class Particles {
       this.pos[i3] += this.vel[i3] * dt; this.pos[i3 + 1] += this.vel[i3 + 1] * dt; this.pos[i3 + 2] += this.vel[i3 + 2] * dt;
       const u = Math.max(0, this.life[i] / this.maxLife[i]); // 1 → 0
       let a = Math.min(1, u * 2.2);
-      if (this.flick[i] && u < 0.5) a *= Math.random() < 0.5 ? 1 : 0.15;
+      if (this.flick[i] && u < 0.5) { if (step) this.flick[i] = Math.random() < 0.5 ? 1 : 0.15; a *= this.flick[i]; }
       this.alpha[i] = a;
       this.size[i] = this.baseSize[i] * (1 + this.grow[i] * (1 - u));
     }

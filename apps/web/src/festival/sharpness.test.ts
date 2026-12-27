@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { frameGap, Sharpness } from "./sharpness";
+import { frameGap, Pace, Sharpness } from "./sharpness";
 
 const run = (s: Sharpness, fps: number, seconds: number) => { for (let i = 0; i < fps * seconds; i++) s.tick(1 / fps); };
 
@@ -35,9 +35,23 @@ test("a steady 45 frames a second changes nothing", () => {
   expect(s.ratio).toBe(1);
 });
 
-test("a phone draws at most 60 frames a second, a computer 120", () => {
-  const frames = (hz: number, phone: boolean) => { let n = 0, last = 0; for (let i = 1; i <= hz; i++) { const now = i * 1000 / hz; if (now - last >= frameGap(phone)) { n++; last = now; } } return n; };
-  expect(frames(120, true)).toBe(60);
-  expect(frames(60, true)).toBeGreaterThanOrEqual(59);
-  expect(frames(120, false)).toBeGreaterThanOrEqual(119);
+const drawn = (hz: number, phone: boolean) => { let n = 0, last = 0; for (let i = 1; i <= hz; i++) { const now = i * 1000 / hz; if (now - last >= frameGap(phone)) { n++; last = now; } } return n; };
+
+test("a phone draws at most 60 frames a second", () => {
+  expect(drawn(120, true)).toBe(60);
+  expect(drawn(60, true)).toBeGreaterThanOrEqual(59);
+});
+
+test("a computer draws every frame its screen can show, up to 165 a second", () => {
+  for (const hz of [60, 75, 120, 144, 160, 164, 165]) expect(drawn(hz, false), `${hz} Hz`).toBeGreaterThanOrEqual(hz - 1);
+  expect(drawn(240, false)).toBe(120); // every other one: no use heating a computer for more
+});
+
+test("what moves a step a frame keeps its old pace on a fast screen", () => {
+  const steps = (hz: number) => { const p = new Pace(); let n = 0; for (let i = 0; i < hz * 10; i++) if (p.tick(1 / hz)) n++; return n / 10; };
+  expect(steps(60)).toBeCloseTo(60, 0);
+  expect(steps(120)).toBeCloseTo(120, 0);
+  expect(steps(144)).toBeCloseTo(144, 0);
+  expect(steps(164)).toBeCloseTo(82, 0);
+  expect(steps(165)).toBeCloseTo(82.5, 0);
 });

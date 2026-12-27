@@ -181,7 +181,7 @@ export class Crowd {
     };
     const above = new THREE.ShaderMaterial({ defines: { JOINTS: 2 }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...this.mat.uniforms, uOver: this.overU } });
     this.all.forEach((a, k) => {
-      const room = a.length / 8; this.batches.push([0, 1, 2].map((lod) => { const b = batch(k, lod, this.lods[lod], room); this.group.add(b.mesh); return b; }));
+      const room = a.length / 8; this.batches.push([0, 1, 2].map((lod) => { const b = batch(k, lod, this.lods[lod], room); b.mesh.renderOrder = lod - 20; this.group.add(b.mesh); /* nearest first: what they hide is never painted */ return b; }));
       const o = batch(k, 2, above, room); for (let i = 0; i < room; i++) this.put(o, a, i); o.mesh.geometry.instanceCount = o.n; this.over.add(o.mesh);
     });
     this.age = 99;
