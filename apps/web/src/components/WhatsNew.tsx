@@ -13,20 +13,18 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.4.0",
+  version: "3.5.0",
   slides: [
-    { art: "hello", title: "The people on stage have a look now",
-      say: "Hey, it's Nova. Fourteen artists have a figure of their own now, made in Blender like a toy, with their own clothes, colours and moves. When two of them share a song, they share the stage." },
-    { art: "stage", title: "The one in the sky",
-      say: "On some songs a giant stands over the stage. He breaks the buildings, throws a water tank over everybody, stares right at you, and at the end he comes down and a tree grows through the stage." },
-    { art: "portal", title: "Trip out and come back",
-      say: "Somebody's eyes, the big screen, the smoke. Any of them can open and take you into the visuals, and you're always back on the beat." },
-    { art: "pit", title: "Six dancers, one beat",
-      say: "Six dancers in helmets land every shape together, and people get carried right over the crowd. The singer jumps while rapping, climbs the desk and runs into the pit." },
-    { art: "shelf", title: "A new home",
-      say: "Home is made of glass and takes its colours from your music. There are daily mixes, artist radio, and a panel with the song, its words and what's next." },
-    { art: "tune", title: "Set it off yourself", rows: ["Trip out", "Throw something", "On the DJ desk", "Into the pit"],
-      say: "The sparkle button in the festival has new things to set off. See you in there." },
+    { art: "portal", title: "The black hole is watching you",
+      say: "Hey, it's Nova. Before the drop, the black hole opens one gold eye and looks round. Then it splits in two, one red and one violet, and they land on whoever is staring at you." },
+    { art: "stage", title: "Everybody stops",
+      say: "The performer, the giant in the sky and the one in the ASTROWORLD mountain all have those eyes. They stop dead, they stare, and on the drop their pupils swallow you." },
+    { art: "sync", title: "Visuals that hit on the beat",
+      say: "Inside, a ring goes past you on every beat and the pattern changes at every new bar. On ASTROWORLD, you ride through a fairground." },
+    { art: "tune", title: "Lighter and faster", rows: ["Smaller covers", "Quicker start", "Cooler phone", "Quiet when idle"],
+      say: "Festi loads less, starts sooner, and leaves your graphics card alone when nothing is moving." },
+    { art: "hello", title: "Update with one button",
+      say: "From now on the web app tells you when there's a new version too. Press Update now, and your song carries on from the same place." },
   ],
 };
 

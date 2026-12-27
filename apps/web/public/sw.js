@@ -4,7 +4,7 @@
  * - Songs saved for offline live in the "chill-offline" cache (the page adds them);
  *   we answer Range requests from that cache so seeking works without a network.
  */
-const SHELL = "chill-shell-v4";
+const SHELL = "chill-shell-v5";
 const DATA = "chill-data-v3";
 const ART = "chill-art-v2";
 const OFFLINE = "chill-offline";
@@ -30,7 +30,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== location.origin) return;
 
   if (/^\/api\/v1\/tracks\/\d+\/stream$/.test(url.pathname)) return event.respondWith(stream(request));
-  if (/^\/api\/v1\/albums\/\d+\/cover$/.test(url.pathname)) return event.respondWith(cacheFirst(request, ART));
+  if (/^\/api\/v1\/albums\/\d+\/cover$/.test(url.pathname)) return event.respondWith(cover(request));
   if (url.pathname.startsWith("/api/v1/events") || url.pathname.startsWith("/api/v1/downloads")) return;
   if (url.pathname.startsWith("/api/v1/")) return event.respondWith(networkFirst(request, DATA));
   if (url.pathname.startsWith(`${BASE}assets/`)) return event.respondWith(cacheFirst(request, SHELL));
@@ -43,6 +43,17 @@ async function cacheFirst(request, name) {
   const response = await fetch(request);
   if (response.ok) (await caches.open(name)).put(request, response.clone());
   return response;
+}
+
+/** Covers come in sizes. Without a network, any size of the right cover will do. */
+async function cover(request) {
+  try {
+    return await cacheFirst(request, ART);
+  } catch (error) {
+    const other = await caches.match(request, { ignoreSearch: true, ignoreVary: true });
+    if (other) return other;
+    throw error;
+  }
 }
 
 async function networkFirst(request, name) {

@@ -12,6 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 
 from . import __version__
 from .api import (
@@ -34,6 +35,24 @@ from .context import Context
 from .security import device_name, new_device
 
 log = logging.getLogger("chillstation")
+
+
+class Compress:
+    """Compress what is text: the app's code and the library's data. Songs, covers and live updates pass
+    untouched, because compressing them saves nothing and would break seeking and streaming."""
+
+    TEXT = (".js", ".css", ".html", ".svg", ".json", ".webmanifest", "/")
+    BINARY = ("/stream", "/cover", "/events")
+
+    def __init__(self, app):
+        self.plain = app
+        self.squeezed = GZipMiddleware(app, minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        path = scope.get("path", "")
+        text = path.startswith("/api/") and not path.endswith(self.BINARY) or path.endswith(self.TEXT)
+        ranged = any(name == b"range" for name, _ in scope.get("headers", ()))
+        await (self.squeezed if text and not ranged else self.plain)(scope, receive, send)
 
 
 class SecurityHeaders(BaseHTTPMiddleware):
@@ -103,6 +122,7 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
                   description="Your music library, downloader and player.")
     app.state.ctx = ctx
     app.add_middleware(SecurityHeaders, origins=settings.allowed_origins)
+    app.add_middleware(Compress)
 
     api = APIRouter(prefix="/api/v1")
     api.include_router(system.public)

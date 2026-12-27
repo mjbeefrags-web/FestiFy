@@ -2,6 +2,7 @@ import { useState, type DragEvent, type MouseEvent } from "react";
 import { Link } from "react-router";
 import type { Album, Playlist, Track } from "../api/client";
 import { albumMenu, ensurePlaylists, playTracks, setLiked, trackMenu } from "../lib/actions";
+import { coverAt, coverSet } from "../lib/cover";
 import { artistUrl, mmss, plural } from "../lib/format";
 import { toggle } from "../player/engine";
 import { usePlayer } from "../player/store";
@@ -11,7 +12,8 @@ import { openMenu } from "./ui";
 export function Art({ src, name, className }: { src?: string | null; name: string; className?: string }) {
   const [failed, setFailed] = useState(false);
   return src && !failed ? (
-    <img className={className} src={src} alt="" loading="lazy" onError={() => setFailed(true)} />
+    <img className={className} src={coverAt(src, 320)} srcSet={coverSet(src)} sizes={coverSet(src) && "auto, 180px"} alt=""
+      loading="lazy" decoding="async" onError={() => setFailed(true)} />
   ) : (
     <span className="artFallback" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || "♪"}</span>
   );
@@ -185,7 +187,7 @@ export function AlbumCard({ album, onPlay }: { album: Album; onPlay?: () => void
 export function Mosaic({ covers, className = "cardArt mosaic" }: { covers: string[]; className?: string }) {
   return (
     <span className={className}>
-      {covers.length ? covers.map((c) => <img key={c} src={c} alt="" loading="lazy" />) : <Icon name="playlist" />}
+      {covers.length ? covers.map((c) => <img key={c} src={coverAt(c, 320)} alt="" loading="lazy" decoding="async" />) : <Icon name="playlist" />}
     </span>
   );
 }

@@ -139,7 +139,10 @@ export function useServerEvents(enabled: boolean): void {
     if (!enabled) return;
     void queryClient.prefetchQuery({ queryKey: keys.downloads, queryFn: api.downloads });
     const source = new EventSource(`${API}/events`);
+    let before = false;
     source.addEventListener("hello", () => {
+      if (before) dispatchEvent(new Event("chill:reconnected")); // it may have restarted as a new version
+      before = true;
       // after a reconnect we may have missed events
       void queryClient.invalidateQueries({ queryKey: keys.downloads });
     });

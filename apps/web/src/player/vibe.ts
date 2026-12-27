@@ -184,8 +184,15 @@ function decide(now: number) {
   if (bpm !== state.bpm) useVibe.setState({ bpm });
 }
 
+/** The background drifts only while a song plays in the window you're using. Drawing it costs real battery. */
+function drift() {
+  document.documentElement.toggleAttribute("data-drift", usePlayer.getState().playing && !document.hidden && document.hasFocus());
+}
+
 function frame(now: number) {
   raf = requestAnimationFrame(frame);
+  // 60 times a second is plenty for light, and 30 for a window that isn't in front, whatever the screen can do.
+  if (now - last < 1000 / (document.hasFocus() ? 60 : 30) - 2) return;
   const dt = Math.min(0.1, (now - last) / 1000 || 0.016);
   last = now;
   const { motion, vibe } = useVibe.getState();
@@ -269,6 +276,7 @@ export function startVibes(): void {
   usePlayer.subscribe((s, prev) => {
     if (s.current !== prev.current) resetSong();
     if (s.playing) { tryConnect(); start(); }
+    if (s.playing !== prev.playing) drift();
   });
   // The first tap or key press anywhere unlocks the audio connection (browsers require a gesture).
   const unlock = () => {
@@ -280,9 +288,16 @@ export function startVibes(): void {
   };
   addEventListener("pointerdown", unlock, true);
   addEventListener("keydown", unlock, true);
-  document.addEventListener("visibilitychange", () => (document.hidden ? stop() : usePlayer.getState().playing && start()));
+  document.addEventListener("visibilitychange", () => {
+    drift();
+    if (document.hidden) stop();
+    else if (usePlayer.getState().playing) start();
+  });
+  addEventListener("focus", drift);
+  addEventListener("blur", drift);
   reducedMotion.addEventListener("change", () => {
     if (!localStorage.getItem(MOTION_KEY)) useVibe.setState({ motion: savedMotion() });
   });
+  drift();
   if (usePlayer.getState().playing) start();
 }

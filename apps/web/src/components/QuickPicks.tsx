@@ -2,6 +2,7 @@ import { type MouseEvent } from "react";
 import { Link } from "react-router";
 import { api, type Album, type Playlist } from "../api/client";
 import { albumMenu, playlistMenu, playTracks } from "../lib/actions";
+import { coverAt } from "../lib/cover";
 import { openMenu, toast } from "./ui";
 import { Icon } from "./Icon";
 import { Art } from "./tracks";
@@ -55,7 +56,7 @@ export function QuickPicks({ data }: { data: { liked_count: number; albums: Albu
           <span className={`quickArt ${p.kind === "liked" ? "likedArt" : ""} ${p.kind === "playlist" && !p.cover ? "playlistArt" : ""}`}>
             {p.kind === "liked" ? <Icon name="heart-fill" />
               : p.kind === "album" ? <Art src={p.art} name={p.title} />
-              : p.cover ? <img src={p.cover} alt="" loading="lazy" />
+              : p.cover ? <img src={coverAt(p.cover, 96)} alt="" loading="lazy" decoding="async" />
               : <Icon name="playlist" />}
           </span>
           <span className="quickTitle">{p.title}</span>

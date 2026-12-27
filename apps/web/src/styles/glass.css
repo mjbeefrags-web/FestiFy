@@ -11,7 +11,10 @@
 }
 
 .glass, .sidebar, .main, .sidePanel, .dock { position: relative; isolation: isolate; background: var(--pane); }
-.sidebar, .main, .sidePanel { border: 0; border-radius: 20px; backdrop-filter: blur(34px) saturate(1.5); }
+/* No live blur here: only the room's soft light is behind these, and blurring what is already soft shows nothing
+   but costs the graphics card every frame. The dock and the top bar do blur, because the page scrolls under them. */
+.sidebar, .main, .sidePanel { border: 0; border-radius: 20px; }
+.carArrow, .cardMore { backdrop-filter: none; }
 /* the light on the edge of the pane */
 .glass::after, .sidebar::after, .shell::after, .sidePanel::after, .dock::after {
   content: ""; position: absolute; inset: 0; z-index: 3; padding: 1px; border-radius: inherit; background: var(--edge); pointer-events: none;
@@ -127,12 +130,23 @@
 @media (max-width: 1180px) { .sidePanel { position: fixed; right: var(--gutter); top: var(--gutter); bottom: calc(var(--dock-h) + 30px); background: color-mix(in srgb, color-mix(in srgb, var(--tint) 20%, var(--night)) 88%, transparent); } }
 @media (max-width: 900px) {
   .shell { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); }
-  .main { border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; }
+  .main { border-radius: 0; background: none; box-shadow: none; }
   .sidePanel { left: 8px; right: 8px; bottom: calc(64px + var(--dock-h) + 20px); }
   .quickPicks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .quickTile { height: 56px; } .quickArt { width: 56px; height: 56px; }
-  .tabbar { background: color-mix(in srgb, color-mix(in srgb, var(--tint) 18%, var(--night)) 72%, transparent); backdrop-filter: blur(30px) saturate(1.5); border-top-color: rgb(255 255 255 / .12); }
+  .tabbar { background: color-mix(in srgb, color-mix(in srgb, var(--tint) 18%, var(--night)) 94%, transparent); border-top-color: rgb(255 255 255 / .12); }
+}
+/* phones: the update bar goes above the player, its words over its button */
+@media (max-width: 560px) {
+  .updateBar { width: calc(100vw - 16px); max-width: none; bottom: calc(64px + var(--dock-h, 64px) + 20px); padding: 12px; gap: 10px 12px; flex-wrap: wrap; }
+  .updateText { flex: 1; } .updateBar .btn { order: 1; flex: 1 0 100%; justify-content: center; }
+}
+/* phones: the same panes, tinted instead of blurred, so scrolling stays smooth and the phone stays cool */
+@media (max-width: 900px), (pointer: coarse) {
+  .shell *, .dock, .tabbar, .dock *, .updateBar { backdrop-filter: none; }
+  .dock, .main.isScrolled .topbar, .sidePanel { background-color: color-mix(in srgb, color-mix(in srgb, var(--tint) 24%, var(--night)) 95%, transparent); }
+  .dock { background-image: linear-gradient(90deg, color-mix(in srgb, var(--tint) 40%, transparent), transparent 55%); }
 }
 /* no see-through for people who ask for none, or whose browser can't blur */
-@media (prefers-reduced-transparency: reduce) { :root { --pane: color-mix(in srgb, var(--tint) 14%, var(--night)); } .sidebar, .main, .sidePanel, .dock { backdrop-filter: none; } }
+@media (prefers-reduced-transparency: reduce) { :root { --pane: color-mix(in srgb, var(--tint) 14%, var(--night)); } .dock { backdrop-filter: none; } }
 @supports not (backdrop-filter: blur(1px)) { :root { --pane: color-mix(in srgb, var(--tint) 14%, var(--night)); } }

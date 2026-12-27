@@ -15,32 +15,33 @@ import { FestivalLayer } from "./festival/FestivalLayer";
 import { startVibes } from "./player/vibe";
 import { native } from "./lib/native";
 import { useNetwork } from "./lib/offline";
+import { fetchPagesWhenIdle, page } from "./lib/pages";
 import { ZOOM_STEP, initZoom, resetZoom, zoomBy } from "./lib/zoom";
 import { audio, restore, seek, setVolume, skip, toggle, toggleLikeCurrent, toggleMute } from "./player/engine";
 import { fromTrack, upcoming, usePlayer } from "./player/store";
-import { AlbumPage } from "./pages/Album";
-import { ArtistPage } from "./pages/Artist";
-import { CatalogAlbumPage } from "./pages/CatalogAlbum";
-import { DiscoverPage } from "./pages/Discover";
-import { DownloadsPage } from "./pages/Downloads";
 import { HomePage } from "./pages/Home";
-import { FestivalPage } from "./pages/Festival";
-import { ImportPage } from "./pages/Import";
-import { PortraitPage } from "./pages/Portrait";
-import { RecapPage } from "./pages/Recap";
-import { ShelfPage } from "./pages/Shelf";
-import { LibraryPage } from "./pages/Library";
-import { LikedPage } from "./pages/Liked";
 import { MiniPlayer } from "./pages/Mini";
 import { NotFound } from "./pages/NotFound";
-import { PlaylistPage } from "./pages/Playlist";
-import { SearchPage } from "./pages/Search";
-import { SettingsPage } from "./pages/Settings";
-import { SoundPage } from "./pages/Sound";
-import { SuggestPage } from "./pages/Suggest";
 
 const Stage = lazy(() => import("./components/Stage"));
 const DeskPage = lazy(() => import("./pages/Desk"));
+const AlbumPage = page(() => import("./pages/Album"), "AlbumPage");
+const ArtistPage = page(() => import("./pages/Artist"), "ArtistPage");
+const CatalogAlbumPage = page(() => import("./pages/CatalogAlbum"), "CatalogAlbumPage");
+const DiscoverPage = page(() => import("./pages/Discover"), "DiscoverPage");
+const DownloadsPage = page(() => import("./pages/Downloads"), "DownloadsPage");
+const FestivalPage = page(() => import("./pages/Festival"), "FestivalPage");
+const ImportPage = page(() => import("./pages/Import"), "ImportPage");
+const PortraitPage = page(() => import("./pages/Portrait"), "PortraitPage");
+const RecapPage = page(() => import("./pages/Recap"), "RecapPage");
+const ShelfPage = page(() => import("./pages/Shelf"), "ShelfPage");
+const LibraryPage = page(() => import("./pages/Library"), "LibraryPage");
+const LikedPage = page(() => import("./pages/Liked"), "LikedPage");
+const PlaylistPage = page(() => import("./pages/Playlist"), "PlaylistPage");
+const SearchPage = page(() => import("./pages/Search"), "SearchPage");
+const SettingsPage = page(() => import("./pages/Settings"), "SettingsPage");
+const SoundPage = page(() => import("./pages/Sound"), "SoundPage");
+const SuggestPage = page(() => import("./pages/Suggest"), "SuggestPage");
 
 export function App() {
   const system = useSystem();
@@ -67,7 +68,7 @@ function Station() {
   const online = useNetwork();
   useServerEvents(true);
 
-  useEffect(() => { void restore(); startVibes(); initZoom(); }, []);
+  useEffect(() => { void restore(); startVibes(); initZoom(); fetchPagesWhenIdle(); }, []);
 
   // new page: scroll to top and move focus for screen readers
   useEffect(() => {
@@ -91,12 +92,12 @@ function Station() {
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 8)}>
           <Topbar />
           <div className="view isEntering" key={location.pathname}>
-            <Routes>
+            <Suspense fallback={<Loading />}><Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/festival" element={<FestivalPage />} />
-              <Route path="/desk" element={<Suspense fallback={<Loading />}><DeskPage /></Suspense>} />
+              <Route path="/desk" element={<DeskPage />} />
               <Route path="/liked" element={<LikedPage />} />
               <Route path="/album/:id" element={<AlbumPage />} />
               <Route path="/playlist/:id" element={<PlaylistPage />} />
@@ -112,7 +113,7 @@ function Station() {
               <Route path="/sound" element={<SoundPage />} />
               <Route path="/suggest" element={<SuggestPage />} />
               <Route path="*" element={<NotFound />} />
-            </Routes>
+            </Routes></Suspense>
           </div>
         </main>
         {panel && <SidePanel />}

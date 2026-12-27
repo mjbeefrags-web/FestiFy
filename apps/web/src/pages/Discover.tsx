@@ -4,6 +4,7 @@ import { CatalogRows } from "../components/downloads";
 import { Icon } from "../components/Icon";
 import { Art, ArtistLink, Tiles, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
+import { coverAt } from "../lib/cover";
 import { ago } from "../lib/format";
 import { fromTrack, usePlayer } from "../player/store";
 
@@ -13,7 +14,7 @@ function MixCard({ mix }: { mix: Mix }) {
   return (
     <div className="card">
       <button className="cardArt mosaic mixArt" type="button" onClick={play} aria-label={`Play ${mix.subtitle}`}>
-        {mix.art.length ? mix.art.slice(0, 4).map((c) => <img key={c} src={c} alt="" loading="lazy" />)
+        {mix.art.length ? mix.art.slice(0, 4).map((c) => <img key={c} src={coverAt(c, 320)} alt="" loading="lazy" decoding="async" />)
           : <Icon name="sparkles" />}
         <span className="cardPlay"><Icon name="play" /></span>
       </button>

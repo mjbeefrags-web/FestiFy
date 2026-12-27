@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { useFestival } from "../festival/prefs";
 import { setLiked } from "../lib/actions";
+import { coverAt } from "../lib/cover";
 import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
 import { Controls, sleepMenu, Timeline } from "./Dock";
@@ -46,7 +47,7 @@ export default function Stage() {
           <Suspense fallback={null}><Visualizer art={current.art} /></Suspense>
         </div>
       )}
-      <div className="stageBackdrop" aria-hidden="true">{current.art && <img src={current.art} alt="" />}</div>
+      <div className="stageBackdrop" aria-hidden="true">{current.art && <img src={coverAt(current.art, 96)} alt="" />}</div>
       <div className="stageHead">
         <button className="iconBtn round" type="button" aria-label="Close full-screen player" onClick={close} autoFocus>
           <Icon name="chev-down" />

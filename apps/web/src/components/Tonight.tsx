@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useLibrary } from "../api/hooks";
 import { openFestival, warmFestival } from "../festival/prefs";
 import { playTracks } from "../lib/actions";
+import { coverAt } from "../lib/cover";
 import { lineup } from "../lib/lineup";
 import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
@@ -21,7 +22,7 @@ export function Tonight() {
   const art = current?.art || top.songs.find((s) => s.art)?.art;
   return (
     <section className="tonight glass" aria-label="Festival" ref={alive}>
-      <div className="tonightSky" aria-hidden="true">{art && <img src={art} alt="" />}</div>
+      <div className="tonightSky" aria-hidden="true">{art && <img src={coverAt(art, 96)} alt="" />}</div>
       <div className="tonightText">
         <h2>{current ? current.title : top.name}</h2>
         <p>{current ? current.artist ? `${current.artist} is on stage. Get in the pit.` : "It's on right now. Get in the pit." : `${top.songs.length} songs, one night, and you're in the front row.`}</p>

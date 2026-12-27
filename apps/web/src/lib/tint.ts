@@ -3,6 +3,8 @@
  * Three tones come out of the album art: --tint (the overall colour), --tint-2 (the strongest
  * other hue, for contrast in the aura) and --tint-3 (a deep shade, for the floor of the room).
  */
+import { coverAt } from "./cover";
+
 export type Palette = [string, string, string];
 const cache = new Map<string, Palette>();
 const FALLBACK: Palette = ["#3f3f92", "#ffb52e", "#1d2144"];
@@ -28,7 +30,7 @@ export function applyTint(src: string): void {
     }
   };
   img.onerror = () => setPalette(FALLBACK);
-  img.src = src;
+  img.src = coverAt(src, 96);
 }
 
 function paletteOf(data: Uint8ClampedArray): Palette {

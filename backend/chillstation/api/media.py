@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import mimetypes
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -9,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from ..context import Context
 from ..models import Album, Track
+from ..services.covers import sized
 from ..services.library_ops import resolve
 from .deps import access, get_ctx, get_db, get_or_404
 
@@ -30,10 +32,12 @@ def stream(track_id: int, session: Session = Depends(get_db), ctx: Context = Dep
 
 
 @router.get("/albums/{album_id}/cover", response_class=FileResponse)
-def cover(album_id: int, session: Session = Depends(get_db), ctx: Context = Depends(get_ctx)):
+def cover(album_id: int, w: Literal["96", "320", "640"] | None = None, session: Session = Depends(get_db),
+          ctx: Context = Depends(get_ctx)):
     album = get_or_404(session, Album, album_id, "That album")
     path = resolve(ctx.settings, album.cover_path) if album.cover_path else None
     if not path or not path.is_file():
         raise HTTPException(404, "This album has no cover.")
     # URLs carry a version (?v=), so covers can be cached for good
-    return FileResponse(path, headers={"Cache-Control": "private, max-age=31536000, immutable"})
+    return FileResponse(sized(ctx.settings, path, int(w)) if w else path,
+                        headers={"Cache-Control": "private, max-age=31536000, immutable"})
