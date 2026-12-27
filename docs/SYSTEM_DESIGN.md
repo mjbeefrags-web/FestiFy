@@ -187,9 +187,9 @@ All under `/api/v1`. Full schema at `/api/docs`.
 |---|---|---|
 | Website (`apps/site`) | `pages.yml` | GitHub Pages |
 | Web app (`apps/web`) | `ci.yml`, bundled into the server | Served at `/app/` by every server |
-| Windows installer | `release.yml` on a `v*` tag (windows-latest): PyInstaller + electron-builder | GitHub Releases, `ChillStation-Setup.exe`; the app auto-updates from there |
+| Windows installer | `release.yml` on a push that changes an app (windows-latest): PyInstaller + electron-builder | GitHub Releases, `Festi-Setup.exe`; the app auto-updates from there |
 | Docker image | `release.yml` | `ghcr.io/<owner>/chillstation` |
-| Tests | `ci.yml` on every push | pytest (backend), `tsc` + build (web, site) |
+| Tests | `ci.yml` on pull requests, and by `release.yml` before it publishes | pytest (backend), `tsc` + build (web, site) |
 
 ---
 

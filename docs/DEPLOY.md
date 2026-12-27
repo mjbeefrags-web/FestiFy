@@ -68,10 +68,9 @@ one-hour pairing link in its logs — open it once to unlock the browser.
 
 ## 4. Release the desktop apps
 
-Tag a version and `.github/workflows/release.yml` builds and publishes it:
-```bash
-git tag v2.0.3 && git push origin v2.0.3
-```
+Push to `chillstation-rebuild` and `.github/workflows/release.yml` tests, numbers, builds and publishes it.
+[HOW-FESTI-WORKS.md](HOW-FESTI-WORKS.md) explains it step by step.
+
 It bundles ffmpeg + the PyInstaller server, builds the Windows, macOS (Apple
 silicon) and Linux (x64) apps, and creates **one** GitHub release with every
 asset the website and the auto-updater read. It also pushes a multi-arch Docker

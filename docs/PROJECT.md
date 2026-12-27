@@ -107,29 +107,29 @@ warns because the build is unsigned — *More info → Run anyway*.)
 
 ## 4. Updates — push once, users get the new version
 
-Updates are **release-driven**. One command bumps the version everywhere, commits,
-tags and pushes:
+Every push to `chillstation-rebuild` that changes an app is a release. GitHub tests it, gives it the next
+number, builds every app and publishes them, with nothing to run by hand
+([`release.yml`](../.github/workflows/release.yml)). The simple version of all this is in
+[HOW-FESTI-WORKS.md](HOW-FESTI-WORKS.md).
 
 ```bash
-npm run release            # 2.0.4 -> 2.0.5 (patch)
-npm run release -- minor   # 2.0.4 -> 2.1.0
-npm run release -- 2.5.0   # an exact version
+git push                   # 3.5.0 -> 3.5.1, by itself
+npm run release -- minor   # choose a bigger number: 3.5.1 -> 3.6.0
 ```
 
-Pushing the `vX.Y.Z` tag runs [`release.yml`](../.github/workflows/release.yml), which
-builds the Windows / macOS / Linux desktop apps and the Docker image and publishes
-**one GitHub release**. The installed desktop app checks that release feed, downloads
-the new version in the background, and shows an in-app bar:
+Put `[no release]` in the commit message to push without releasing. If a test or a build fails, nothing is
+published.
 
-> **ChillStation X is ready** — *Restart to update.*
+The installed desktop app checks the release feed, downloads the new version in the background, and shows an
+in-app bar:
 
-One click relaunches straight into the new version (VS Code style). If the user never
-clicks, it installs on the next quit.
+> **Festi X is ready** *Restart to update.*
+
+One click relaunches into the new version. If the user never clicks, it installs on the next quit. The web app
+compares its version with its station's and shows **Update now**.
 
 > **Note:** the app that is *running* controls the update experience, so a brand-new
-> in-app prompt only appears for updates shipped *after* the version a user already
-> has. Releasing every single commit is deliberately **not** automated — it would burn
-> CI and flood users; bump a version when a change is worth shipping.
+> in-app prompt only appears for updates shipped *after* the version a user already has.
 
 ---
 

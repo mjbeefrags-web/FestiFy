@@ -24,7 +24,7 @@ Everything below is committed on branch `chillstation-rebuild`.
 | PyInstaller server bundle | one-folder build, boots and serves | `backend/chillstation-server.spec` |
 | Docker + Compose | full stack in one image; Postgres profile | `Dockerfile`, `compose.yaml` |
 | CI | backend on SQLite + Postgres, web/site build, Docker health check | `.github/workflows/ci.yml` |
-| Release | one tag → one release with Windows/macOS/Linux assets + Docker image | `.github/workflows/release.yml` |
+| Release | one push → one release with Windows/macOS/Linux assets + Docker image | `.github/workflows/release.yml` |
 | License | MIT | `LICENSE` |
 
 The app is **single-user and self-hosted**: loopback is trusted, other devices
@@ -63,17 +63,19 @@ Regenerate the typed API client after changing backend schemas:
 
 ### Release
 
-Tag a version. The release workflow builds all three desktop apps, uploads their
-files, and creates **one** GitHub release:
+Push to `chillstation-rebuild`. If the push changes an app, `release.yml` runs the tests, picks the next patch
+number from the existing tags (`scripts/version.mjs`), builds all the apps and creates **one** GitHub release,
+tag included. Nothing is published unless everything passed. Don't push tags by hand: they don't start a build.
 
 ```bash
-git tag v2.0.3 && git push origin v2.0.3
+npm run release -- minor   # only for a bigger number: writes it, commits and pushes
 ```
 
-Assets: `ChillStation-Setup.exe` + `latest.yml`, `ChillStation.dmg`,
-`ChillStation.AppImage`. The build also publishes
-`ghcr.io/<owner>/chillstation`. Keep the version in the package files in step
-with the tag.
+`[no release]` in the commit message skips it. The version in the package files is the last one chosen by hand,
+so it can be behind the newest patch release. That's intended.
+
+Assets: `Festi-Setup.exe` + `latest.yml`, `Festi.dmg`, `Festi.AppImage`, `Festi.apk`. It also publishes
+`ghcr.io/<owner>/chillstation`.
 
 ---
 

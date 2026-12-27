@@ -52,6 +52,9 @@ Use PostgreSQL instead of the built-in SQLite with `docker compose --profile pos
   headphones.
 - **On the desktop.** Media keys, a tray icon, a mini player, automatic updates.
 
+**New here?** [How Festi works, in simple steps](docs/HOW-FESTI-WORKS.md) explains the whole project in plain words, and
+how one push updates every app.
+
 ## Develop
 
 Needs **Python 3.13** and **Node 22+**.
