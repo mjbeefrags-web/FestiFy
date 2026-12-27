@@ -61,6 +61,17 @@ def build(here, cache):
     K.studio(cam=(0, -11, 2.2), at=(0, 0, 1.0), lens=36); kit.hide_viewport = kit.hide_render = True; sc.frame_start, sc.frame_end = 1, 96; sc.frame_set(1); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, "festival-people.blend"), compress=True)
 
 
+def learn(here, names):
+    """New moves into the file as it stands: everything else in it stays, changes made by hand and all."""
+    r = bpy.data.objects["Rig"]
+    for name, fn, beats in M.MOVES:
+        if name not in names: continue
+        old = bpy.data.actions.get(name)
+        if old: bpy.data.actions.remove(old)
+        pose, T = M.frames(fn, beats, name); a = R.action(r, name, R.solve(pose, T)); a.use_cyclic = name not in M.ONCE; a["beats"] = beats; print("MOVE", name, T)
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(here, "festival-people.blend"), compress=True)
+
+
 # ------------------------------------------------------------------ out to Festi: x stays, Blender's z is up (y there), Blender's -y is toward the crowd (z there)
 
 def swap(v): return np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1)

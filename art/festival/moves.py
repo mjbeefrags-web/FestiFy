@@ -796,6 +796,79 @@ FIGHT = [("g.loom", g_loom, 8), ("g.look", g_look, 8), ("g.punch", g_punch, 4), 
     ("g.smash", g_smash, 4), ("g.stamp", g_stamp, 4), ("a.shove", a_shove, 4), ("a.slump", a_slump, 8)]
 
 
+# ------------------------------------------------------------------ slapstick. The ones in ONCE are played through by a clock, so that a fist and a chin meet
+
+def b_onetwo(t):
+    """Left (lands at .28 of the way through), right (.55), and dusts his hands off."""
+    u = t / 4; w1, a = pulse(u, 0.02, 0.14, 0.18, 0.27), pulse(u, 0.20, 0.28, 0.33, 0.42); w2, b = pulse(u, 0.34, 0.44, 0.47, 0.54), pulse(u, 0.48, 0.55, 0.64, 0.74); d = pulse(u, 0.74, 0.80, 0.95, 1.0); c = sin(W * t * 2) * d; r = 1 - np.maximum.reduce([w1, a, w2, b, d])
+    return dict(hip=(0.05 * a - 0.05 * b, 0.10 * a + 0.16 * b - 0.05 * w2, -0.13 - 0.05 * w2 + 0.09 * d), pitch=0.10 + 0.08 * a + 0.12 * b - 0.10 * d, yaw=-0.12 * a + 0.30 * w1 - 0.35 * w2 + 0.18 * b, bend=0.14 + 0.06 * w2 - 0.10 * d, twist=0.35 * w1 - 0.20 * a - 0.60 * w2 + 0.32 * b, hp=0.02 + 0.10 * d, hy=0.1 * a - 0.2 * b,
+        hL=(0.10 * r + 0.16 * w1 - 0.06 * a + 0.10 * w2 + 0.12 * b - 0.10 * d, 0.24 * r + 0.06 * w1 + 0.52 * a + 0.24 * w2 + 0.16 * b + 0.34 * d, 0.02 * r - 0.02 * w1 + 0.12 * a + 0.04 * w2 - 0.06 * b - (0.16 + 0.07 * c) * d), eL=(0.8, -0.3, -0.5), wL=(0.5 * (1 - a), 0, 0),
+        hR=(0.10 * r + 0.10 * w1 + 0.10 * a + 0.30 * w2 - 0.14 * b - 0.10 * d, 0.24 * r + 0.22 * w1 + 0.18 * a - 0.16 * w2 + 0.52 * b + 0.34 * d, 0.02 * r + 0.04 * w1 + 0.02 * a - 0.06 * w2 + 0.16 * b - (0.16 - 0.07 * c) * d), eR=(0.9, -0.2, -0.3 + 0.3 * b), wR=(0.3, 0, 0),
+        fL=(0.17, 0.22 + 0.10 * a, 0), fR=(0.18, -0.22 + 0.10 * b, 0), fpR=0.35 + 0.35 * b, tails=(0.3 * b, 0.2, 0.2))
+
+
+def b_hay(t):
+    """A haymaker from behind his own back. It lands half way through, and takes him with it."""
+    u = t / 4; w, b = pulse(u, 0.05, 0.30, 0.38, 0.49), pulse(u, 0.40, 0.50, 0.62, 0.95); r = 1 - np.maximum(w, b); return dict(hip=(0.06 * w - 0.08 * b, -0.10 * w + 0.20 * b, -0.10 - 0.10 * w - 0.03 * b), pitch=0.06 - 0.10 * w + 0.24 * b, yaw=-0.55 * w + 0.22 * b, bend=0.10 - 0.08 * w + 0.12 * b, twist=-0.75 * w + 0.36 * b, hp=-0.10 * w, hy=0.5 * w - 0.25 * b,
+        hR=(0.16 * r + 0.46 * w - 0.18 * b, 0.20 * r - 0.24 * w + 0.52 * b, -0.10 * r + 0.10 * w + 0.18 * b), eR=(0.9, -0.3, 0.1), wR=(0.2, 0, 0), hL=(0.16 + 0.10 * w + 0.16 * b, 0.26 + 0.12 * w - 0.34 * b, -0.04 + 0.10 * w - 0.12 * b), eL=(0.9, -0.3, -0.5), wL=(0.4, 0, 0),
+        fL=(0.18, 0.18, 0), fR=(0.20, -0.22 + 0.20 * b, 0), fpR=0.3 + 0.4 * b)
+
+
+def b_smash(t):
+    """A bottle, up high enough for everybody to see, and down on somebody's head half way through."""
+    u = t / 4; w, b = pulse(u, 0.05, 0.28, 0.40, 0.49), pulse(u, 0.42, 0.50, 0.66, 0.95); r = 1 - np.maximum(w, b); return dict(hip=(0, -0.06 * w + 0.12 * b, -0.05 + 0.03 * w - 0.08 * b), pitch=-0.06 * w + 0.16 * b, bend=0.04 - 0.16 * w + 0.20 * b, twist=-0.35 * w + 0.35 * b, hp=-0.20 * w + 0.05 * b,
+        hR=(0.18 * r + 0.10 * w - 0.10 * b, 0.20 * r - 0.06 * w + 0.46 * b, -0.20 * r + 0.52 * w + 0.24 * b), eR=(0.9, -0.2, 0.0), wR=(0.2 - 0.7 * w + 0.5 * b, 0, 0), hL=(0.18, 0.18 + 0.14 * w, -0.14 + 0.16 * w), eL=(0.9, -0.3, -0.5), wL=(0.4, 0, 0), fL=(0.18, 0.16, 0), fR=(0.18, -0.18, 0), fpR=0.4 * np.maximum(w, b))
+
+
+def b_leak(t):
+    """Feet apart, hips forward, both hands busy in front of him, looking at the sky and swaying. He has been holding on since the support act."""
+    s, b = slow(t, 2), slow(t, 1); return dict(hip=(0.03 * s, 0.13 + 0.01 * s, -0.06), pitch=-0.15, roll=0.05 * s, bend=-0.10, side=-0.07 * s, twist=0.10 * b, hp=-0.36 + 0.06 * s, hr=0.14 * b, hL=(-0.13, 0.22, -0.47), hR=(-0.13, 0.24, -0.47), eL=(1, -0.3, -0.2), eR=(1, -0.3, -0.2), wL=(0.5, 0, 0), wR=(0.5, 0, 0), fL=(0.24, 0.06, 0), fR=(0.24, 0.04, 0))
+
+
+def b_dizzy(t):
+    """Nobody home: round in circles from the ankles up, arms like string."""
+    a = W * t / 4; s, c = sin(a), cos(a); return dict(hip=(0.12 * s, 0.09 * c, -0.10 - 0.03 * sin(2 * a)), roll=0.17 * s, pitch=0.13 * c, bend=0.16, side=0.18 * sin(a - 0.6), hp=0.22 * cos(a - 1.1), hr=0.42 * sin(a - 1.1), hL=(0.16 + 0.10 * s, 0.08 + 0.10 * c, -0.44), hR=(0.16 - 0.10 * s, 0.08 + 0.10 * c, -0.44), eL=(0.8, -0.5, -0.3), eR=(0.8, -0.5, -0.3), wL=(0.5, 0.2 * s, 0), wR=(0.5, -0.2 * s, 0), fL=(0.17, 0.10, 0), fR=(0.17, -0.08, 0))
+
+
+def b_super(t):
+    """Head first through the air, both arms out in front (over his head: lying down is somebody else's job)."""
+    s = slow(t, 2, beats=4); return dict(hip=(0, 0, 0.02), bend=-0.20, pitch=-0.04, hp=-0.62, hL=(0.04, 0.14, 0.50), hR=(0.04, 0.14, 0.50), eL=(0.9, 0.1, -0.2), eR=(0.9, 0.1, -0.2), wL=(-0.3, 0, 0), wR=(-0.3, 0, 0), fL=(0.12 + 0.05 * s, -0.16, 0.10), fR=(0.12 - 0.05 * s, -0.10, 0.04), fpL=0.95, fpR=0.95)
+
+
+def b_flung(t):
+    """Off his feet: folded round something that hit him in the chin, arms and legs still where he was."""
+    s = slow(t, 2, beats=4); return dict(hip=(0, -0.06, 0.0), bend=-0.26, pitch=-0.10, hp=-0.55, hr=0.10 * s, hL=(0.36, 0.28 + 0.05 * s, 0.22), hR=(0.36, 0.28 - 0.05 * s, 0.22), eL=(0.8, -0.3, -0.3), eR=(0.8, -0.3, -0.3), wL=(-0.4, 0, 0), wR=(-0.4, 0, 0), fL=(0.24, 0.20, 0.16), fR=(0.20, 0.26, 0.06), fpL=-0.2, fpR=-0.2)
+
+
+def b_sit(t):
+    """Sat on something that is still wriggling, arms folded, nodding along."""
+    d, s = on(t), slow(t, 1); return dict(hip=(0.02 * s, -0.02, -0.52 + 0.03 * off(t)), pitch=-0.05, roll=0.05 * s, bend=0.10 + 0.06 * d, hp=0.04 + 0.22 * d, hy=0.25 * s, hL=(-0.16, 0.24, -0.20), hR=(-0.14, 0.27, -0.16), eL=(1, 0.0, -0.4), eR=(1, 0.0, -0.4), wL=(0.2, 0, 0), wR=(0.2, 0, 0), fL=(0.22, 0.46, 0), fR=(0.22, 0.42, 0))
+
+
+def b_tow(t):
+    """Backwards, a foot in each hand, leaning on it."""
+    p = np.pi * t; L, R = clip(sin(p), 0, 1), clip(-sin(p), 0, 1); return dict(hip=(0.04 * cos(p), -0.14, -0.17 - 0.03 * on(t)), pitch=-0.12, bend=0.42, side=0.08 * cos(p), hp=0.02, hy=0.30 * slow(t, 1, beats=2), hL=(-0.02, 0.36, -0.36), hR=(-0.02, 0.36, -0.36), eL=(0.7, -0.6, -0.2), eR=(0.7, -0.6, -0.2), wL=(0.3, 0, 0), wR=(0.3, 0, 0),
+        fL=(0.17, 0.06 + 0.20 * cos(p), 0.09 * L), fR=(0.17, 0.06 - 0.20 * cos(p), 0.09 * R), fpL=0.25 * L, fpR=0.25 * R)
+
+
+def b_panic(t):
+    """Running for his life with both arms in the air."""
+    P = _gait(t, 2.60, 0.24, 0.10, 0.28, 1.0, 1); s = sin(W * t); P.update(hL=(0.16 + 0.14 * s, 0.06, 0.47), hR=(0.16 - 0.14 * s, 0.06, 0.47), eL=(0.9, -0.2, -0.2), eR=(0.9, -0.2, -0.2), wL=(0, 0.6 * s, 0), wR=(0, 0.6 * s, 0), hp=-0.30, hr=0.12 * s); return P
+
+
+def b_hug(t):
+    """Both arms round somebody, rocking from one foot to the other."""
+    s, d = slow(t, 1, beats=4), on(t); return dict(hip=(0.07 * s, 0.03, -0.04 - 0.03 * d), roll=0.08 * s, side=-0.06 * s, pitch=0.07, bend=0.10, hp=0.10, hr=0.26 + 0.05 * s, hy=0.25, hL=(0.03, 0.40, 0.03), hR=(0.03, 0.38, -0.12), eL=(0.95, 0, -0.1), eR=(0.95, 0, -0.1), wL=(0.8, 0, 0), wR=(0.8, 0, 0), fL=(0.15, 0.02, 0), fR=(0.15, -0.02, 0), fpL=0.25 * clip(-s, 0, 1), fpR=0.25 * clip(s, 0, 1))
+
+
+def b_flex(t):
+    """The winner. Both arms, twice a bar, a look at each."""
+    s, d = lr(t / 2), on(t, 2.2); return dict(hip=(0.05 * s, 0, -0.05 - 0.05 * d), bend=-0.10 + 0.08 * d, twist=0.20 * s, hp=-0.10 + 0.05 * d, hy=0.55 * s, hL=(0.30 - 0.05 * d, 0.06, 0.24 - 0.05 * d), hR=(0.30 - 0.05 * d, 0.06, 0.24 - 0.05 * d), eL=(1, 0, 0.1), eR=(1, 0, 0.1), wL=(0.7, 0, 0), wR=(0.7, 0, 0), fL=(0.24, 0.06, 0), fR=(0.24, 0.0, 0))
+
+
+BRAWL = [("b.onetwo", b_onetwo, 4), ("b.hay", b_hay, 4), ("b.smash", b_smash, 4), ("b.leak", b_leak, 8), ("b.dizzy", b_dizzy, 4), ("b.super", b_super, 4), ("b.flung", b_flung, 4), ("b.sit", b_sit, 8), ("b.tow", b_tow, 2), ("b.panic", b_panic, 2), ("b.hug", b_hug, 4), ("b.flex", b_flex, 4)]
+
+
 SIGNATURES = [("lasso", s_lasso, 8), ("mill", s_mill, 4), ("box", s_box, 4), ("kick", s_kick, 4), ("glide", s_glide, 8), ("shake", s_shake, 4), ("bow", s_bow, 8), ("crawl", s_crawl, 4), ("lock", s_lock, 8), ("roof", s_roof, 4), ("slam", s_slam, 8), ("spin", s_spin, 4), ("tide", s_tide, 4), ("pump", s_pump, 4), ("skank", s_skank, 4), ("wings", s_wings, 4), ("climb", s_climb, 4), ("tilt", s_tilt, 8)]
 
 
@@ -817,10 +890,10 @@ MOVES = [
     ("a.singwalk", a_singwalk, 8), ("walk", d_walk, 2), ("a.fly", a_fly, 8), ("march", d_march, 8), ("push", d_push, 4), ("c.flare", c_flare, 8), ("c.foam", c_foam, 4), ("c.hammer", c_hammer, 4), ("c.flag", c_flag, 8),
     ("x.smoke", x_smoke, 8), ("x.drink", x_drink, 8), ("x.line", x_line, 8), ("x.needle", x_needle, 8), ("x.gone", x_gone, 8),
     ("i.flip", i_flip, 4), ("i.back", i_back, 4), ("i.cannon", i_cannon, 4), ("i.cork", i_cork, 4), ("i.walk", i_walk, 4), ("i.wheel", i_wheel, 4), ("a.surf", a_surf, 8),
-] + FIGHT + ARENA + SIGNATURES + [(f"a.{n}", sung(f), b) for n, f, b in SIGNATURES]
-ONCE = {"i.leap", "i.climb", "i.flip", "i.back", "i.cannon", "i.cork", "i.walk", "i.wheel"}  # played through, not looped
+] + FIGHT + ARENA + BRAWL + SIGNATURES + [(f"a.{n}", sung(f), b) for n, f, b in SIGNATURES]
+ONCE = {"i.leap", "i.climb", "i.flip", "i.back", "i.cannon", "i.cork", "i.walk", "i.wheel", "b.onetwo", "b.hay", "b.smash"}  # played through, not looped
 # metres of ground covered by one loop of each gait: a foot on the ground must not slide
-TRAVEL = {"a.walk": 1.30, "a.run": 2.60, "run": 2.60, "a.singwalk": 5.20, "walk": 1.30}
+TRAVEL = {"a.walk": 1.30, "a.run": 2.60, "run": 2.60, "a.singwalk": 5.20, "walk": 1.30, "b.panic": 2.60}
 LATE = ("hL", "hR", "wL", "wR", "tails")  # what follows through
 SHARP = {"v.salute", "v.slice", "v.spin", "v.kick", "v.clap", "robot", "lock", "a.lock", "box", "a.box", "pump", "a.pump"}
 

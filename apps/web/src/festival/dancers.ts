@@ -16,7 +16,9 @@ import { BRINK, jumpAt, jumpers, JUMPS, type JumpId, jumpFor, landsAt, type Leap
 import { beside, CREWS, stepAside, way } from "./roam";
 import type { Palette } from "./fixtures";
 import { IRIS, NOISE } from "./glsl";
-import { bodyOf, CLOTH, fit, poseTexture, SKIN } from "./people";
+import { bodyOf, CLOTH, fit, HEADS, poseTexture, SKIN } from "./people";
+import { chase, flop, flopFor, flopLands, flopRoom, GAG, type Runner, saucer, slip } from "./gags";
+import { type Bang, brawlBangs, brawlers, FALLOUT, leak, leakBangs, pairBangs, scrap, scrapFor, two, twoBangs, waltz } from "./scraps";
 import { LANDS } from "./marks";
 import { loadPicture } from "./pictures";
 
@@ -56,7 +58,7 @@ const VERT = /* glsl */ `
     if (aPaint.x > 23.5 && aPaint.x < 24.5) { float hang = max(0.0, 1.745 - rest.y) * 3.2; rest += uSway * hang * (0.75 + 0.5 * fract(rest.x * 61.0 + rest.z * 37.0)); }   // the hair follows a moment later
     #endif
     #endif
-    posed(aMove.x, rest, bent, P, N);
+    rest = swollen(rest, aPaint.x, 1.0); posed(aMove.x, rest, bent, P, N);
     #ifdef SCULPT
     mat3 turning = turn;
     #endif
@@ -162,7 +164,8 @@ const FRAG = /* glsl */ `
     float grain = n3(vL * 90.0) - 0.5; n = normalize(n + 0.10 * vec3(grain, n3(vL * 90.0 + 7.0) - 0.5, -grain));   // the weave
     bool cloak = mat == 1.0 || mat == 2.0 || mat == 14.0;    // and the folds it falls in
     if (cloak) { vec3 q = vec3(vL.x * 17.0, vL.y * 5.0, vL.z * 17.0); float f0 = n3(q); n = normalize(n + 0.75 * vec3(n3(q + vec3(0.35, 0.0, 0.0)) - f0, (n3(q + vec3(0.0, 0.35, 0.0)) - f0) * 0.6, n3(q + vec3(0.0, 0.0, 0.35)) - f0)); }
-    vec3 cloth = guest ? worn(mat, vWho) * 0.55 : mat < 0.5 ? skinTone(vWho) * 0.55 : mat == 3.0 ? mix(vec3(0.055), uC * 0.06, 0.4) : mat == 7.0 ? vec3(0.05) : mat == 15.0 ? vec3(0.005) : mat == 2.0 ? vec3(0.007) : mat == 4.0 ? vec3(0.008) : mat > 8.5 && mat < 13.5 ? worn(mat, vWho) * 0.6 : lead ? vec3(0.0085, 0.008, 0.0105) : vec3(0.012, 0.012, 0.016);
+    bool vest = guest && vWho > 500.0 && mat > 0.5 && mat < 1.5;   // the one whose job it is to stop this
+    vec3 cloth = vest ? (abs(vL.y - 1.18) < 0.035 || abs(vL.y - 1.04) < 0.035 ? vec3(0.26) : vec3(0.125, 0.175, 0.008)) : guest ? worn(mat, vWho) * 0.55 : mat < 0.5 ? skinTone(vWho) * 0.55 : mat == 3.0 ? mix(vec3(0.055), uC * 0.06, 0.4) : mat == 7.0 ? vec3(0.05) : mat == 15.0 ? vec3(0.005) : mat == 2.0 ? vec3(0.007) : mat == 4.0 ? vec3(0.008) : mat > 8.5 && mat < 13.5 ? worn(mat, vWho) * 0.6 : lead ? vec3(0.0085, 0.008, 0.0105) : vec3(0.012, 0.012, 0.016);
     #ifdef STAR
     if (mat != 7.0 && mat != 11.0) cloth = dyed; if (mat == 11.0) cloth = vec3(0.34, 0.50, 0.62);
     #endif
@@ -188,7 +191,9 @@ const FRAG = /* glsl */ `
     c = mix(c, vec3(1.0, 0.94, 0.80) * (1.5 + uKick * 0.8), lit * uEyes * 0.92) + (vec3(1.0, 0.72, 0.32) * exp(-dot(eye, eye) * 0.10) * uEyes * 0.35 * step(0.03, vL.z) * (mat < 0.5 ? 1.0 : 0.0)) + mix(uC, vec3(1.0, 0.8, 0.5), 0.5) * back * uPour * 2.2;
     #endif
     if (mat == 9.0) c += vec3(1.0, 0.30, 0.05) * smoothstep(0.016, 0.004, distance(vL, EMBER)) * (1.6 + sin(uT * 5.0));
-    gl_FragColor = vec4(c * uLevel, 1.0);
+    if (vest) c += vec3(0.16, 0.21, 0.0) * vAo;   // you can see security in the dark, that is the point of security
+    bool joke = guest && (vWho > 500.0 || abs(vWho - 333.0) < 0.5 || abs(vWho - 351.0) < 0.5 || abs(vWho - 369.0) < 0.5 || (vWho > 379.5 && vWho < 388.5));
+    gl_FragColor = vec4(c * (joke ? max(uLevel, 0.8) : uLevel), 1.0);
   }`;
 
 /** One person: what they are doing, what they were doing, and how far they have run. */
@@ -204,7 +209,7 @@ class Actor {
   ran(metres: number): void { this.far += metres; }
   /** Beats a pose is held for. 0: smooth. Him and the other one of him move the way models do in a film made one picture at a time. */
   held = 0;
-  step(dt: number, snap: boolean): void { this.mix = snap ? 1 : Math.min(1, this.mix + dt / 0.3); if (this.mix > 0.5) this.hold = HOLD[this.clip] ?? (this.role === Role.Lead && this.clip[1] === "." && this.clip[0] === "a" ? 7 : -1); } // the performer never puts the microphone down
+  step(dt: number, snap: boolean): void { this.mix = snap ? 1 : Math.min(1, this.mix + dt / 0.3); if (this.mix > 0.5) this.hold = HOLD[this.clip] ?? (this.role === Role.Lead && this.clip[1] === "." && (this.clip[0] === "a" || this.clip[0] === "b") ? 7 : -1); } // the performer never puts the microphone down
   private row(p: People, clip: string, beat: number, late = 0): number { beat = clip === "c.roll" ? Math.min(3.95, Math.max(0, beat - late)) : beat - late; if (this.held && clip !== "a.whip" && clip !== "g.whip") beat = Math.floor(beat / this.held + 0.02) * this.held;
     const m = p.moves[clip] ?? p.moves.still;
     return m.travel && !(this.marching && clip === "run") ? rowAt(m, (this.far / (m.travel * SIZE)) * m.beats) : rowAt(m, beat, this.u);
@@ -223,6 +228,9 @@ class Actor {
 
 interface Troupe { kind: string; mesh: THREE.Mesh<THREE.InstancedBufferGeometry>; at: THREE.InstancedBufferAttribute; body: THREE.InstancedBufferAttribute; move: THREE.InstancedBufferAttribute }
 interface Act { move: string; until: number; x: number; z: number; face: number; from: number }
+/** What can come of somebody getting up on the stage who shouldn't be there. */
+export type StageGag = "chase" | "leak" | "two" | "waltz";
+/** Which of the extras are the ones who fight in the crowd. */ const FIRST = 6;
 /** What the one over the stage is doing, when they are in a fight. */
 export interface Fight { /** The beat the big one's move counts from. */ late?: number; hero?: string | null; up: number; giant: string; eyes: number; pour: number; down: number }
 interface Partner { a: Actor; x: number; z: number; face: number }
@@ -251,6 +259,9 @@ export class Company {
   private doing: Act | null = null; private invasion = -1; private invaders = 0; private seed = 1; private surfing: { seed: number; t: number; film: boolean; /** Which body is theirs until they are down. */ slot: number }[] = []; private leaps: Leap[] = []; private leapT = -1; private jumped = -1; private going: { way: JumpId; side: number; t: number } | null = null; private wantsIn: JumpId | null = null; private lastBlow = -1;
   /** Seconds into a run to the pit, or -1; and the ones who have a figure of their own, first one first. */
   private down = -1; private billed: FigureId[] = []; private stars = new Map<string, THREE.ShaderMaterial>(); private queue: { move: string; beats: number; x: number; z: number; face: number }[] = [];
+  /** The jokes: seconds into each, or -1. Him on his back; a guard and a fan; a dive nobody catches; somebody going up in a light. */
+  private slipT = -1; private stage: { id: StageGag; t: number } | null = null; private brawlT = -1; private pair: { t: number; kind: number; x: number; z: number; turn: number } | null = null; private sore = new Map<number, number>(); private flopT = -1; private flopSeed = 0; private takenT = -1; private extras = [["fan3", 333], ["fan1", 600], ["fan5", 351], ["fan2", 369], ["fan4", 610], ["fan6", 620], ["fan1", 380], ["fan2", 381], ["fan3", 382], ["fan4", 383], ["fan5", 384], ["fan6", 385], ["fan2", 386], ["fan5", 387]].map(([kind, who]) => new Actor(kind as string, who as number, Role.Guest));
+  /** 0..1 how little holds them down. */ floating = 0; /** A move the giant is doing for a joke, and the beat it counts from. */ gag: { move: string; late: number } | null = null; /** Out of sight, under the floor. */ hidden = false; private popT = 9;
   /** The fight over the stage, or null. */ fight: Fight | null = null;
   /** 0..1 light in his eyes because he is tripping. */ daze = 0;
   /** 0..1 his eyes are the ones out of the black hole. The big one always has them. */ watch = 0; private felt = { value: 0 };
@@ -262,7 +273,7 @@ export class Company {
     this.guests = Array.from({ length: GUESTS }, (_, i) => new Actor(`fan${(i % 6) + 1}`, 40 + i * 3, Role.Guest));
     this.spots = Array.from({ length: count }, (_, i) => place("off", i, count, 0)); this.from = this.spots.map((s) => ({ ...s })); this.heights = this.spots.map((s) => deckAt(s.z)); this.aside = this.spots.map(() => ({ x: 0, z: 0 }));
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: {
-      uPoses: { value: null }, uFit: { value: new THREE.Vector3() }, uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c }, uKick: { value: 0 }, uLevel: { value: 1 }, uFlood: { value: 0 }, uHeat: { value: 0 }, uStrobe: { value: 0 }, uT: { value: 0 }, uSolo: { value: 0 }, uNova: { value: 0 },
+      uPoses: { value: null }, uFit: { value: new THREE.Vector3() }, uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c }, uKick: { value: 0 }, uLevel: { value: 1 }, uFlood: { value: 0 }, uHeat: { value: 0 }, uStrobe: { value: 0 }, uT: { value: 0 }, uSolo: { value: 0 }, uNova: { value: 0 }, uHeads: HEADS,
     } });
     void loadPeople().then((p) => { if (!this.gone) this.arrive(p); }).catch((e: unknown) => console.warn("The people didn't load.", e));
   }
@@ -273,7 +284,7 @@ export class Company {
     many.set("artist", 4); for (const [kind, n] of many) if (p.meshes[`${kind}.${this.detail}`]) this.hire(kind, p.meshes[`${kind}.${this.detail}`], n, this.mat);
     this.bill(this.billed, this.maestro);
   }
-  private everyone(): Actor[] { return [this.star, ...this.partners.map((q) => q.a), this.colossus, this.dj, ...this.dancers, ...this.guests]; }
+  private everyone(): Actor[] { return [this.star, ...this.partners.map((q) => q.a), this.colossus, this.dj, ...this.dancers, ...this.guests, ...this.extras]; }
   /** With pictures of their own, they come on once those are ready: until then somebody stands in. */
   private hire(kind: string, s: Shape, n: number, mat: THREE.ShaderMaterial, pictures: THREE.Texture[] = []): void {
     const g = bodyOf(s), attr = () => new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), t = { kind, at: attr(), body: attr(), move: attr() };
@@ -307,7 +318,7 @@ export class Company {
   /** Whoever is playing the desk is somebody. */
   get produced(): boolean { return this.maestro !== null; }
   /** Doing something that shouldn't be interrupted. */
-  get busy(): boolean { return this.doing !== null || this.going !== null || this.wantsIn !== null || this.down >= 0; }
+  get busy(): boolean { return this.doing !== null || this.going !== null || this.wantsIn !== null || this.down >= 0 || this.led; }
   /** Drop whatever it was and come back to the middle of things. Not from out in the crowd. */
   settle(): void { if (!this.going && !this.wantsIn) { this.doing = null; this.queue = []; } }
 
@@ -337,11 +348,40 @@ export class Company {
   readonly borne: { x: number; z: number }[] = [];
   /** Somebody has landed on them. */
   onSplash: ((x: number, z: number) => void) | null = null;
+  /** Somebody has landed on nobody. */
+  onThud: ((x: number, z: number) => void) | null = null;
   /** They come over the barrier. */
   invade(seed: number, howMany = 20): void { if (this.invasion >= 0) return; this.invasion = 0; this.seed = seed; this.invaders = Math.min(INVADERS, howMany); }
   get invaded(): number { return this.invasion; }
   /** The performer drops everything to go and do this, for so many beats from when they get there. */
   act(move: string, beats: number, at: { x: number; z: number; face: number } = { x: this.hero.x, z: this.hero.z, face: 0 }): void { this.doing = { move, until: beats, from: -1, x: at.x, z: at.z, face: at.face }; }
+  /** Both feet out from under him. False: he is somewhere you can't slip. */
+  slip(): boolean { if (this.going || this.wantsIn || this.down >= 0 || this.slipT >= 0) return false; this.doing = null; this.queue = []; this.slipT = 0; return true; }
+  get slipping(): boolean { return this.slipT >= 0; }
+  /** Somebody who shouldn't be up here is: one of the four things that can come of it. */
+  trouble(id: StageGag): boolean { if (this.stage) return false; if (id === "leak" || id === "two") { if (this.going || this.wantsIn || this.down >= 0 || this.slipT >= 0) return false; this.doing = null; this.queue = []; } this.stage = { id, t: 0 }; return true; }
+  /** There is somebody up here already. */ get troubled(): boolean { return this.stage !== null; }
+  /** He is in the middle of one of those himself. */ get led(): boolean { const g = this.stage; return !!g && (g.id === "leak" ? leak(g.t).hero : g.id === "two" ? two(g.t).hero : null) !== null; }
+  /** Where that has got to: the fan, or whoever is left. */
+  get chasing(): { x: number; y: number; z: number; t: number } | null { const [a, b, c, d] = this.upHere(), g = a ?? b ?? c ?? d; return g && this.stage ? { x: g.x, y: g.y, z: g.z, t: this.stage.t } : null; }
+  /** The fan, and up to three whose job it is. */
+  private upHere(): (Runner | null)[] { const g = this.stage; if (!g) return [null, null, null, null]; if (g.id === "leak") { const q = leak(g.t); return [q.fan, ...q.guards]; } const q = g.id === "chase" ? chase(g.t) : g.id === "two" ? two(g.t) : waltz(g.t); return [q.fan, q.guard, null, null]; }
+  /** What is coming out of one of them, and where it goes. */
+  get spray(): ReturnType<typeof leak>["arc"] { return this.stage?.id === "leak" ? leak(this.stage.t).arc : null; }
+  brawl(): void { this.brawlT = 0; this.pair = null; }
+  /** Two people in the crowd disagree. */
+  scrap(kind: number, at: { x: number; z: number; turn: number }): boolean { if (this.pair || this.brawlT >= 0) return false; this.pair = { t: 0, kind, ...at }; return true; }
+  get scrapping(): { x: number; z: number; t: number } | null { return this.pair; }
+  /** Something has landed: a fist, a bottle, a person. */
+  onBang: ((kind: Bang["kind"], at: { x: number; y: number; z: number }, where: "stage" | "crowd") => void) | null = null;
+  /** Heads that are still ringing. */ readonly dazed: { x: number; y: number; z: number; k: number }[] = [];
+  flop(seed: number): void { if (this.flopT < 0) { this.flopT = 0; this.flopSeed = seed; } }
+  get flopping(): { x: number; z: number; room: number; t: number } | null { const g = this.flopT >= 0 ? flop(Math.max(this.flopT, flopLands), this.flopSeed) : null; return g ? { x: g.x, z: g.z, room: flopRoom(this.flopT), t: this.flopT } : null; }
+  abduct(): void { this.takenT = 0; }
+  /** Up out of the floor. */
+  pop(): void { if (this.hidden) { this.hidden = false; this.popT = 0; } }
+  /** Metres off the ground, with nothing holding them down. */
+  private hop(k: number): number { return this.floating < 0.001 ? 0 : this.floating * Math.abs(Math.sin(Math.PI * (this.time * 0.17 + k * 0.37))) ** 0.8 * (0.8 + 2.4 * ((k * 0.618) % 1)); }
   /** What the performer is in the middle of, once they've got there. */
   get acting(): string | null { return this.doing && !this.wantsIn && this.doing.from >= 0 && this.doing.move !== "pit" ? this.doing.move : null; }
   /** Where the smoke comes from. */
@@ -361,19 +401,27 @@ export class Company {
     u.uSolo.value += (o.solo - u.uSolo.value) * (1 - Math.exp(-dt / 0.2));
 
     // --- the performer: walks between marks, runs if it's far, always at a person's pace unless we've just jumped in the song
-    if (o.snap) { this.doing = null; this.going = null; this.wantsIn = null; this.down = -1; this.queue = []; }
+    if (o.snap) { this.stage = this.pair = null; this.brawlT = -1; this.sore.clear(); this.slipT = this.flopT = this.takenT = -1; this.doing = null; this.going = null; this.wantsIn = null; this.down = -1; this.queue = []; }
     this.borne.length = 0;
     const h = this.hero, s = this.star;
-    if (this.down >= 0) this.ground(dt); else if (this.going) this.overboard(dt); else {
-      const act = this.doing, goal = act ?? o.heroAt, step = way(h, goal), dx = step.x - h.x, dz = step.z - h.z, d = Math.hypot(dx, dz), speed = act ? 5.2 : o.pace, pace = o.snap ? d : Math.min(d, dt * speed);
+    const led = this.stage?.id === "leak" ? leak(this.stage.t).hero : this.stage?.id === "two" ? two(this.stage.t).hero : null;
+    if (led) { // this one isn't on the running order: he does what the moment does with him, and runs there first if he has to
+      const dx = led.x - h.x, dz = led.z - h.z, d = Math.hypot(dx, dz), most = dt * 10.5, late = d > most + 0.05 && d > 0.25, k = late ? most / d : 1; h.x += dx * k; h.z += dz * k; h.y = deckAt(h.z) + rises(h.x, h.z) + this.hop(1.7); this.flying = 0;
+      const to = late ? Math.atan2(dx, dz) : led.face; h.face += Math.atan2(Math.sin(to - h.face), Math.cos(to - h.face)) * (1 - Math.exp(-dt / 0.07)); s.play(late ? "a.run" : led.clip); s.ran(d * k); s.u = led.u;
+      s.x = h.x; s.y = h.y + (late ? 0 : led.y - deckAt(led.z)); s.z = h.z; s.face = h.face; s.size = this.hidden ? 0 : SIZE; s.tip = late ? 0 : led.tip; s.step(dt, false);
+    } else if (this.down >= 0) this.ground(dt); else if (this.going) this.overboard(dt); else {
+      const act = this.doing, fallen = this.slipT >= 0, goal = fallen ? h : act ?? o.heroAt, step = way(h, goal), dx = step.x - h.x, dz = step.z - h.z, d = Math.hypot(dx, dz), speed = act ? 5.2 : o.pace, pace = o.snap ? d : Math.min(d, dt * speed);
       if (d > 0.01) { h.x += (dx / d) * pace; h.z += (dz / d) * pace; }
       const walking = Math.hypot(goal.x - h.x, goal.z - h.z) > 0.25 && !o.snap;
       this.flying += ((o.fly && !walking && !act ? 1 : 0) - this.flying) * (1 - Math.exp(-dt / 1.4));
-      h.y = deckAt(h.z) + rises(h.x, h.z) + (Math.abs(h.z - MARK.z) < 2.4 && Math.abs(h.x) < 2.6 ? this.lift + this.flying * (0.55 + Math.sin(this.time * 1.1) * 0.16) : 0);
+      h.y = deckAt(h.z) + rises(h.x, h.z) + (Math.abs(h.z - MARK.z) < 2.4 && Math.abs(h.x) < 2.6 ? this.lift + this.flying * (0.55 + Math.sin(this.time * 1.1) * 0.16) : 0) + this.hop(1.7);
       if (act && !walking) { if (act.from < 0) act.from = beat; if (act.move === "pit") { this.down = 0; this.doing = null; } else if (beat - act.from >= act.until || beat < act.from) { const next = this.queue.shift(); this.doing = null; if (next) this.act(next.move, next.beats, next); } }
       const turnTo = walking ? Math.atan2(dx, dz) : this.fight?.hero === "a.gaze" ? Math.atan2(LANDS.x - h.x, LANDS.z - h.z) : act ? act.face : o.heroFace ?? Math.sin(beat * 0.1) * 0.35; h.face += Math.atan2(Math.sin(turnTo - h.face), Math.cos(turnTo - h.face)) * (1 - Math.exp(-dt / (walking ? 0.1 : 0.2)));
       s.play(walking ? (speed > 3.6 ? "a.run" : "a.singwalk") : act ? act.move : this.flying > 0.3 && !this.fight?.hero ? "a.fly" : o.heroMove); if (walking) s.ran(pace);
-      s.x = h.x; s.y = h.y; s.z = h.z; s.face = h.face; s.size = SIZE; s.tip = 0; s.step(dt, o.snap);
+      s.x = h.x; s.y = h.y; s.z = h.z; s.face = h.face; s.size = SIZE; s.tip = 0;
+      if (fallen) { this.slipT += dt; const q = slip(this.slipT); if (this.slipT >= GAG.slip.seconds) this.slipT = -1; else { s.play(q.clip); s.tip = q.tip; s.y = h.y + q.y; } }
+      if (this.hidden) s.size = 0; else if (this.popT < 1.1) { const u = this.popT / 1.1; this.popT += dt; s.play("a.spread"); s.y = h.y + 4 * 3.4 * u * (1 - u) - 1.6 * (1 - Math.min(1, u * 5)); }
+      s.step(dt, o.snap);
       if (this.wantsIn && !walking) { this.going = { way: this.wantsIn, side: h.x < 0 ? -1 : 1, t: 0 }; this.wantsIn = null; this.doing = null; }
     }
     const walking = this.going === null && this.down < 0 && (s.clip === "a.run" || s.clip === "a.singwalk");
@@ -386,7 +434,7 @@ export class Company {
     if (F) { const r = F.up * F.up * (3 - 2 * F.up); const q = F.down, one = q >= 1 ? 1 - F.up : 0, land = deckAt(LANDS.z), away = Math.sin(Math.PI * q);
       G.play(F.giant, F.late ?? 0); G.x = (LANDS.x + (h.x - LANDS.x) * one) * q; G.z = -34 + 34 * q + (LANDS.z + (h.z - LANDS.z) * one) * q; G.y = (-52 + r * 44) * (1 - q) + land * q + away * 5; G.face = q >= 1 ? Math.sin(beat * 0.2) * 0.35 : 0; // shrinks as he falls: twice as small takes as long at any size
       G.size = this.colossal && F.up > 0.01 ? 24 * Math.pow(SIZE / 24, q) : 0; G.step(dt, o.snap); G.hold = q >= 1 && F.pour <= 0 ? 7 : -1; }
-    else { G.play(walking ? "a.spread" : s.clip); G.x = 0; G.y = -36 + up * 34; G.z = -29; G.face = h.face * 0.4; G.size = this.colossal && this.giant > 0.01 ? 17.5 : 0; G.step(dt, o.snap); G.hold = s.hold; }
+    else { if (this.gag) G.play(this.gag.move, this.gag.late); else G.play(walking ? "a.spread" : s.clip); G.x = 0; G.y = -36 + up * 34; G.z = -29; G.face = h.face * 0.4; G.size = this.colossal && this.giant > 0.01 ? 17.5 : 0; G.step(dt, o.snap); G.hold = s.hold; }
     if (big) { big.uniforms.uSink.value = F ? 5 - F.down * 104 : -99; big.uniforms.uPour.value = F && F.down >= 1 ? 1 - F.up : 0; }
     const own = this.stars.get(this.star.kind); this.felt.value = beat; if (own) { if (own !== big) own.uniforms.uWatch.value = this.watch; own.uniforms.uEyes.value = Math.max(F?.eyes ?? 0, this.daze); own.uniforms.uPour.value = pour; this.shaken(own, this.star.clip === "a.whip", beat, dt); }
     if (big) this.shaken(big, G.clip === "g.whip", beat, dt);
@@ -396,7 +444,7 @@ export class Company {
       const a = q.a; if (!this.billed[i + 1]) { a.size = 0; return; } const fresh = a.size === 0 || o.snap, to = beside(this.down >= 0 || this.going ? { x: 0, z: 4 } : o.heroAt, i, !!o.together), step = way(q, to), dx = step.x - q.x, dz = step.z - q.z, d = Math.hypot(dx, dz), pace = fresh ? d : Math.min(d, dt * Math.max(2.2, o.pace)), going = Math.hypot(to.x - q.x, to.z - q.z) > 0.3 && !fresh;
       if (d > 0.01) { q.x += (dx / d) * pace; q.z += (dz / d) * pace; } if (fresh) { q.x = to.x; q.z = to.z; }
       const want = going ? Math.atan2(dx, dz) : o.together ? Math.sign(h.x - q.x) * 0.5 : Math.sin(beat * 0.13 + i) * 0.3; q.face += Math.atan2(Math.sin(want - q.face), Math.cos(want - q.face)) * (1 - Math.exp(-dt / 0.15));
-      a.play(going ? (o.pace > 3.6 ? "a.run" : "a.singwalk") : o.partnerMove ?? "a.stand"); if (going) a.ran(pace); a.x = q.x; a.y = deckAt(q.z) + rises(q.x, q.z); a.z = q.z; a.face = q.face; a.size = SIZE; a.step(dt, fresh);
+      a.play(going ? (o.pace > 3.6 ? "a.run" : "a.singwalk") : o.partnerMove ?? "a.stand"); if (going) a.ran(pace); a.x = q.x; a.y = deckAt(q.z) + rises(q.x, q.z) + this.hop(i + 4); a.z = q.z; a.face = q.face; a.size = SIZE; a.step(dt, fresh);
     });
     { const D = this.dj; D.play(o.loud && this.maestro && Math.floor(beat / 8 + 1e-6) % 3 === 2 ? "a.conduct" : "d.mix"); D.x = DESK.dj.x; D.y = DESK.y; D.z = DESK.dj.z; D.face = 0; D.size = SIZE * 1.02; D.step(dt, o.snap); D.hold = -1; }
     if (this.people) { // the hair: it wants to be where the head was
@@ -416,7 +464,7 @@ export class Company {
       q.x += (clear.x - p.x - q.x) * soft; q.z += (clear.z - p.z - q.z) * soft; // out of the performer's way
       const want = moving && gone > 1e-4 ? Math.atan2(p.x - x0, p.z - z0) : to.face; p.face += Math.atan2(Math.sin(want - p.face), Math.cos(want - p.face)) * (o.snap ? 1 : 1 - Math.exp(-dt / 0.13));
       this.heights[i] += (deckAt(p.z) - this.heights[i]) * (1 - Math.exp(-dt / 0.12));
-      const d = routine({ base: o.move, beat, i, n: this.count, crews: crews || this.formation === "ring", split: o.split }); a.play(moving ? (gone > dt * 2.4 ? "run" : "walk") : d.clip, moving ? 0 : d.lag); a.ran(gone); a.x = p.x + q.x; a.y = this.heights[i]; a.z = p.z + q.z; a.face = p.face; a.size = this.shown > 0.03 ? SIZE * 0.95 : 0; a.step(dt, o.snap);
+      const d = routine({ base: o.move, beat, i, n: this.count, crews: crews || this.formation === "ring", split: o.split }); a.play(moving ? (gone > dt * 2.4 ? "run" : "walk") : d.clip, moving ? 0 : d.lag); a.ran(gone); a.x = p.x + q.x; a.y = this.heights[i] + this.hop(i + 7); a.z = p.z + q.z; a.face = p.face; a.size = this.shown > 0.03 ? SIZE * 0.95 : 0; a.step(dt, o.snap);
     });
 
     // --- the ones who aren't supposed to be here: twenty for the stage, three over the top of the crowd, one off the end of the runway
@@ -434,6 +482,18 @@ export class Company {
       a.play(g.clip, g.clip === "c.roll" ? (a.clip === "c.roll" ? a.lateness : beat) : 0); a.x = g.x; a.y = g.y + Math.abs(g.tip) * Math.sin(beat * Math.PI) * 0.06; a.z = g.z; a.tip = g.tip; a.u = g.u; a.size = Math.max(0.001, g.size) * (n >= SURFERS ? 1.1 : 1.02);
       a.face = fresh ? g.face : a.face + Math.atan2(Math.sin(g.face - a.face), Math.cos(g.face - a.face)) * (1 - Math.exp(-dt / 0.1)); a.step(dt, fresh || tipped || o.snap); // lying down is a different way up: there is nothing in between to show
     });
+
+    // --- the jokes
+    { const next = (t: number, end: number) => (t < 0 ? -1 : t + dt >= end ? -1 : t + dt), was = this.flopT; this.flopT = next(was, flopFor); this.takenT = next(this.takenT, GAG.ufo.seconds); if (was >= 0 && was < flopLands && this.flopT >= flopLands) { const g = flop(flopLands, this.flopSeed); if (g) this.onThud?.(g.x, g.z); }
+      const bangs: { b: Bang; slot: number; where: "stage" | "crowd" }[] = [], crossed = (list: readonly Bang[], from: number, slot: number, where: "stage" | "crowd") => { for (const b of list) if (from < b.t && from + dt >= b.t) bangs.push({ b, slot: slot + b.to, where }); };
+      const G = this.stage; if (G) { crossed(G.id === "leak" ? leakBangs : G.id === "two" ? twoBangs : [], G.t, 0, "stage"); G.t += dt; if (G.t >= GAG[G.id].seconds) this.stage = null; }
+      if (this.brawlT >= 0) { crossed(brawlBangs, this.brawlT, FIRST, "crowd"); this.brawlT = next(this.brawlT, GAG.brawl.seconds); }
+      const P = this.pair; if (P) { crossed(pairBangs(P.kind), P.t, FIRST, "crowd"); P.t += dt; if (P.t >= scrapFor) this.pair = null; }
+      const [fan, g1, g2, g3] = this.upHere(), who: (Runner | Guest | null)[] = [fan, g1, this.flopT >= 0 ? flop(this.flopT, this.flopSeed) : null, this.takenT >= 0 ? saucer(this.takenT).taken : null, g2, g3, ...(this.brawlT >= 0 ? brawlers(this.brawlT) : this.pair ? scrap(this.pair.t, this.pair.kind, this.pair) : [])];
+      this.extras.forEach((a, i) => { const g = who[i]; if (!g) { a.size = 0; return; } const fresh = a.size === 0; if (g.tip && g.y > 1.4 && g.y < 2.4 && g.z > 8) this.borne.unshift({ x: g.x, z: g.z }); if (!fresh && this.people?.moves[g.clip]?.travel) a.ran(Math.hypot(g.x - a.x, g.z - a.z)); a.play(g.clip); a.x = g.x; a.y = g.y; a.z = g.z; a.tip = g.tip; a.u = g.u; a.size = Math.max(0.001, g.size) * 1.14; a.face = fresh ? g.face : a.face + Math.atan2(Math.sin(g.face - a.face), Math.cos(g.face - a.face)) * (1 - Math.exp(-dt / 0.08)); a.step(dt, fresh || o.snap); const hold = (g as Runner).hold; if (hold !== undefined) a.hold = hold; });
+      for (const { b, slot, where } of bangs) { const a = this.extras[slot]; if (b.kind === "punch" || b.kind === "smash") this.sore.set(slot, FALLOUT); this.onBang?.(b.kind, { x: a.x, y: a.y + (b.kind === "thud" ? 0.2 : 1.85), z: a.z }, where); }
+      this.dazed.length = 0; for (const [slot, left] of this.sore) { const a = this.extras[slot], now = left - dt; if (now <= 0 || a.size < 0.1) { this.sore.delete(slot); continue; } this.sore.set(slot, now); const l = Math.min(1, Math.abs(a.tip)), way = -Math.sign(a.tip || 1) * 1.95 * l; this.dazed.push({ x: a.x + Math.sin(a.face) * way, y: a.y + 2.25 * (1 - l) + 0.75 * l, z: a.z + Math.cos(a.face) * way, k: now / FALLOUT }); }
+    }
 
     if (!this.people) return; const cast = this.everyone(), here = new Set(this.troupes.map((t) => t.kind));
     for (const t of this.troupes) {

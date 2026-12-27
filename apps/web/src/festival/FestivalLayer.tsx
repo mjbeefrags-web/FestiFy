@@ -7,7 +7,7 @@ import { Aura } from "../components/Aura";
 import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
 import type { Ride } from "./festival";
-import { isPhone, reduced, resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
+import { isPhone, reduced, resolveQuality, setActiveFestival, setRecorder, useFestival, webglAvailable } from "./prefs";
 import { frameGap } from "./sharpness";
 import type { ShowState } from "./types";
 
@@ -65,7 +65,7 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
     let raf = 0;
     let cleanup = () => {};
 
-    void Promise.all([import("./festival"), import("./appSource"), import("../show/live")]).then(([{ Festival }, { AppSource }, { attachShow }]) => {
+    void Promise.all([import("./festival"), import("./appSource"), import("../show/live"), import("./keep"), import("../player/engine")]).then(([{ Festival }, { AppSource }, { attachShow }, { Recorder }, { tapSound }]) => {
       if (disposed) return;
       const prefs = useFestival.getState();
       const fest = new Festival(canvas, { quality: resolveQuality(prefs.quality), photosafe: prefs.photosafe, ride: ride ?? prefs.ride, gentle: reduced });
@@ -104,6 +104,10 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
       const onResize = () => fest.resize();
       addEventListener("resize", onResize);
 
+      // the last fifteen seconds, in case something was worth keeping: only inside, and only where there is power to spare
+      const tape = !ride && !isPhone && resolveQuality(prefs.quality) !== "low" ? Recorder.open(canvas, tapSound) : null;
+      setRecorder(tape);
+
       let last = performance.now();
       const gap = frameGap(isPhone);
       const frame = (now: number) => {
@@ -114,6 +118,7 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
         last = now;
         const state = source.update(dt);
         fest.update(state);
+        tape?.frame(dt);
         lastState = state;
       };
       raf = requestAnimationFrame(frame);
@@ -125,6 +130,7 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
         removeEventListener("resize", onResize);
         unPlayer();
         unPrefs();
+        setRecorder(null); tape?.dispose();
         detach();
         source.dispose();
         setActiveFestival(null);

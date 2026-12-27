@@ -22,6 +22,11 @@ export class Wild {
   /** Seconds of searchlight left. */
   search = 0;
 
+  /** The ones you hit are beach balls, made in Blender; the ones that get loose over the field glow. Until the first kind arrives they all glow. */
+  private dress: { shape: THREE.BufferGeometry; paint: THREE.Material } | null = null; private plain: { shape: THREE.BufferGeometry; paint: THREE.Material }[] = [];
+  beachWear(shape: THREE.BufferGeometry, paint: THREE.Material): void { this.dress = { shape, paint }; }
+  private wear(beach: boolean): void { this.balls.forEach((b, i) => { const w = beach && this.dress ? this.dress : this.plain[i]; b.mesh.geometry = w.shape; b.mesh.material = w.paint; }); }
+
   constructor(pal: Palette, private particles: Particles, soft: THREE.Texture) {
     this.flagU = { uT: { value: 0 }, uUp: { value: 0 }, uLevel: { value: 1 }, uA: { value: pal.a }, uB: { value: pal.b }, uC: { value: pal.c } };
     this.flag = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.6, 28, 8).translate(2.8, 0, 0), new THREE.ShaderMaterial({ vertexShader: FLAG_VERT, fragmentShader: FLAG_FRAG, uniforms: this.flagU, side: THREE.DoubleSide }));
@@ -31,7 +36,7 @@ export class Wild {
     for (let i = 0; i < 7; i++) {
       const col = [pal.a, pal.b, pal.c][i % 3];
       const mesh = new THREE.Mesh(ball, new THREE.ShaderMaterial({ uniforms: { uC: { value: col }, uL: this.flagU.uLevel }, vertexShader: "varying vec3 vN; varying vec3 vP; void main() { vN = normalize(mat3(modelMatrix) * normal); vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "uniform vec3 uC; uniform float uL; varying vec3 vN; varying vec3 vP; void main() { float s = step(0.5, fract(atan(vP.x, vP.z) * 0.9549)); vec3 c = mix(uC, vec3(0.8), s) * (0.12 + 0.6 * max(0.0, dot(vN, normalize(vec3(0.1, 0.6, -0.8)))) + 0.25 * max(0.0, vN.y)); gl_FragColor = vec4(c * uL, 1.0); }" }));
-      mesh.scale.setScalar(0.6 + (i % 3) * 0.45); mesh.visible = false; this.group.add(mesh); this.balls.push({ mesh, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
+      mesh.scale.setScalar(0.6 + (i % 3) * 0.45); mesh.visible = false; this.group.add(mesh); this.plain.push({ shape: ball, paint: mesh.material }); this.balls.push({ mesh, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 });
     }
     for (let i = 0; i < 14; i++) { // what he throws to them
       const mat = new THREE.MeshBasicMaterial(), mesh = new THREE.Mesh(ball, mat), glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); glow.scale.setScalar(5); mesh.add(glow);
@@ -59,13 +64,15 @@ export class Wild {
     switch (kind) {
       case "flare": this.flares.push({ x: side * (7 + r(2) * 14), z: 20 + r(3) * 22, left: 11 }); break;
       case "flag": this.flagFor = 13; this.flag.position.set(side * (8 + r(2) * 8), 5.4, 27 + r(3) * 12); this.pole.position.set(this.flag.position.x, 3.6, this.flag.position.z); break;
-      case "balls": this.ballsFor = 18; this.balls.forEach((b, i) => { b.x = side * (6 + i * 2.2); b.z = 58 - i * 2; b.y = 4 + i; b.vx = (r(i + 4) - 0.5) * 4; b.vy = 5; b.vz = -2.2 - r(i + 20) * 1.6; b.mesh.visible = true; }); break;
+      case "beach": this.ballsFor = 15; this.wear(true); this.balls.forEach((b, i) => { const a = (i / this.balls.length) * Math.PI * 2; b.x = 11 + Math.cos(a) * 5.5; b.z = 26 + Math.sin(a) * 6; b.y = 13 + i * 1.7; b.vx = (r(i + 4) - 0.5) * 2; b.vy = 0; b.vz = (r(i + 20) - 0.5) * 2; b.mesh.visible = true; }); break;
+      case "balls": this.ballsFor = 18; this.wear(false); this.balls.forEach((b, i) => { b.x = side * (6 + i * 2.2); b.z = 58 - i * 2; b.y = 4 + i; b.vx = (r(i + 4) - 0.5) * 4; b.vy = 5; b.vz = -2.2 - r(i + 20) * 1.6; b.mesh.visible = true; }); break;
       case "ring": { const o = this.rings.reduce((a, b) => (b.age > a.age ? b : a)); o.age = 0; o.mesh.position.set(0, 7, 5); break; }
       case "search": this.search = 7; break;
     }
   }
 
-  update(t: number, dt: number, o: { level: number; kick: number }): void {
+  /** You got a hand to one: how many so far. */ hits = 0;
+  update(t: number, dt: number, o: { level: number; kick: number; /** Where your hands are, which way you are looking, and whether you are swinging. */ you?: { x: number; y: number; z: number; fx: number; fz: number; up: boolean } | null }): void {
     this.flagU.uT.value = t; this.flagU.uLevel.value = Math.max(0.12, o.level);
     this.search = Math.max(0, this.search - dt);
     this.flagFor = Math.max(0, this.flagFor - dt); this.up += ((this.flagFor > 1 ? 1 : 0) - this.up) * (1 - Math.exp(-dt / 0.35)); this.flagU.uUp.value = this.up;
@@ -75,7 +82,8 @@ export class Wild {
       for (const b of this.balls) {
         b.vy -= 4.2 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; const floor = 2.3 + b.mesh.scale.x;
         if (b.y < floor) { b.y = floor; b.vy = 3.6 + Math.random() * 3 + o.kick * 2; b.vx += (Math.random() - 0.5) * 3; b.vz += (Math.random() - 0.62) * 2; }
-        b.vx *= 1 - dt * 0.3; b.vz = Math.max(-4, Math.min(1.5, b.vz)); b.mesh.position.set(b.x, b.y, b.z); b.mesh.rotation.x += dt * 1.3; b.mesh.rotation.z += b.vx * dt * 0.4;
+        const me = o.you, dx = me ? b.x - me.x : 9, dz = me ? b.z - me.z : 9, reach = b.mesh.scale.x + 1.5; if (me && me.up && dx * dx + dz * dz < reach * reach && Math.abs(b.y - me.y - 1.6) < reach + 0.4 && b.vy < 6) { b.vx = me.fx * 9 + dx * 1.5; b.vz = me.fz * 9 + dz * 1.5; b.vy = 9; this.hits++; }
+        b.vx *= 1 - dt * 0.3; b.vz = Math.max(-10, Math.min(9, b.vz)) * (Math.abs(b.vz) > 4 ? 1 - dt * 0.8 : 1); b.mesh.position.set(b.x, b.y, b.z); b.mesh.rotation.x += dt * 1.3; b.mesh.rotation.z += b.vx * dt * 0.4;
         b.mesh.visible = this.ballsFor > 0 && b.z > 13;
       }
     }

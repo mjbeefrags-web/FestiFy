@@ -7,6 +7,8 @@ import { reordered } from "./order";
 const TALL = 2048;
 
 /** Skin a point: `posed(row, ...)` for a row that may lie between two poses. JOINTS bones a point (4 close up, 2 far away). */
+/** 0: heads the size heads are. One number for everybody there. */
+export const HEADS = { value: 0 };
 export const SKIN = /* glsl */ `
   attribute vec4 aBone; attribute vec4 aWeight; attribute vec4 aPaint;
   uniform highp isampler2D uPoses; uniform vec3 uFit; /* metres, metres of shift, bones */
@@ -32,6 +34,9 @@ export const SKIN = /* glsl */ `
     }
     P /= sum; N /= sum;
   }
+  /* Everybody's head, from the neck up, the size of a beach ball. Not what they are holding. */
+  uniform float uHeads;
+  vec3 swollen(vec3 p, float mat, float much) { float k = uHeads * much * smoothstep(1.50, 1.60, p.y) * ((mat > 15.5 && mat < 16.5) || (mat > 18.5 && mat < 22.5) ? 0.0 : 1.0); vec3 neck = vec3(0.0, 1.53, 0.02); return neck + (p - neck) * (1.0 + k); }
   /* Things in people's hands: only the one they are using. */
   bool dropped(float mat, float hold) { bool thing = mat == 7.0 || (mat > 8.5 && mat < 13.5) || mat == 16.0 || (mat > 18.5 && mat < 22.5); return thing && abs(mat - hold) > 0.5; }`;
 

@@ -36,5 +36,13 @@ describe("filming the fight", () => {
     const at = (w: string) => ids.findIndex((x) => x.startsWith(w)); expect(ids.filter((x) => x === "party").length).toBeGreaterThanOrEqual(3); expect(ids.filter((x) => x.startsWith("the big one raps")).length).toBeGreaterThanOrEqual(3);
     expect(at("the roots")).toBeGreaterThan(0); expect(at("up the trunk")).toBeGreaterThan(at("the roots")); expect(at("the branches")).toBeGreaterThan(at("up the trunk")); expect(at("in among the flowers")).toBeGreaterThan(at("the branches")); expect(ids.every((x, i) => i === 0 || x !== ids[i - 1])).toBe(true);
   });
+  it("shows a blow in three cuts: far off and dead still, the hit, and his face; from the other side next time", () => {
+    const bars = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((n) => 88 + n * 4).map((from) => [1.4, 1.9, 2.1, 2.6, 3, 3.8].map((b) => { const beat = from + b, t = beat / 2, d = duel(p, t, beat); return { d, v: duelShot(d, beat, hero, false), calm: duelShot(d, beat, hero, true) }; }));
+    const cut = bars.filter((b) => b[0].v?.id.startsWith("here it comes")); expect(cut.length).toBeGreaterThanOrEqual(3);
+    for (const b of cut) { expect(b[0].v!.pos).toEqual(b[1].v!.pos); expect(b[0].v!.shake).toBe(0); expect(b[2].v!.id).toBe(b[3].v!.id); expect(b[4].v!.id).toBe(b[5].v!.id); expect(new Set(b.map((x) => x.v!.id)).size).toBe(3); }
+    expect(new Set(cut.map((b) => Math.sign(b[0].v!.pos[0]))).size).toBe(2);
+    for (const b of bars) for (const x of b) expect(x.calm?.id.startsWith("here it comes") ?? false).toBe(false);
+  });
+  it("holds the camera still on a branch while it grows", () => { for (let i = 0; i < p.rap * 4; i++) { const t = p.merge! + 0.01 + i / 8, a = duelShot(duel(p, t, t * 2), t * 2, hero, false), b = duelShot(duel(p, t + 0.1, t * 2 + 0.2), t * 2 + 0.2, hero, false); if (a && a.id === b?.id && /roots|trunk|branches|flowers/.test(a.id)) expect(Math.hypot(a.pos[0] - b.pos[0], a.pos[1] - b.pos[1], a.pos[2] - b.pos[2])).toBeLessThan(0.06); } });
   it("stays with them from the trance until the big one raps, from in front of the stage", () => { for (let t = 124.5; t < 140; t += 0.25) { const v = duelShot(duel(p, t, t * 2), t * 2, hero, false); expect(v, `${t}`).not.toBeNull(); expect(v!.pos[2]).toBeGreaterThan(hero.z); expect(v!.pos[1]).toBeGreaterThan(1); } });
 });

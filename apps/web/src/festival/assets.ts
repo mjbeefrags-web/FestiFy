@@ -7,6 +7,7 @@ import stageUrl from "./assets/stage.pack?url";
 import summitUrl from "./assets/summit.pack?url";
 import deskUrl from "./assets/desk.pack?url";
 import handUrl from "./assets/hand.pack?url";
+import propsUrl from "./assets/props.pack?url";
 import treeUrl from "./assets/tree.pack?url";
 import cityUrl from "./assets/city.pack?url";
 import type { FigureId } from "../show/figures";
@@ -94,5 +95,12 @@ export const loadPeople = (): Promise<People> => (people ??= get(peopleUrl).then
 export const loadStage = (id: SetId = "ribcage"): Promise<StageShape> => (stages[id] ??= get(STAGES[id]).then(readStage).catch((e: unknown) => { delete stages[id]; throw e; }));
 const once = <T>(make: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= make().catch((e: unknown) => { p = null; throw e; })); };
 export const loadTree = once(() => get(treeUrl).then(readTree)), loadCity = once(() => get(cityUrl).then(readTree)), loadHand = once(() => get(handUrl).then(readStage)), loadDesk = once(() => get(deskUrl).then(readStage));
+/** The things in the chaos bag, by name (art/festival/props.py), and what each number of theirs is painted: red, green, blue, and how much it shines by itself. */
+export type Prop = "duck" | "ship" | "moon" | "moon.lids" | "moon.mouth" | "bottle" | "star" | "beach" | "sign" | "whale" | "lantern";
+export function readProps(file: ArrayBuffer): { paint: number[]; things: Record<Prop, StageShape> } {
+  const { head, at } = open(file), h = head as unknown as { paint: number[]; things: Record<Prop, Record<"scale" | "vertices" | "indices" | "position" | "normal" | "paint" | "index", number>> };
+  return { paint: h.paint, things: Object.fromEntries(Object.entries(h.things).map(([k, m]) => { const n = m.vertices * 4; return [k, { scale: m.scale, position: new Int16Array(file, at + m.position, n), normal: new Int8Array(file, at + m.normal, n), paint: new Uint8Array(file, at + m.paint, n), index: new Uint32Array(file, at + m.index, m.indices) }]; })) as Record<Prop, StageShape> };
+}
+export const loadProps = once(() => get(propsUrl).then(readProps));
 const stars: Partial<Record<StarId, () => Promise<Star>>> = {};
 export const loadStar = (id: StarId): Promise<Star> => (stars[id] ??= once(() => get(BODIES[`./assets/stars/${id}.pack`]).then(readStar)))();

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { MOVES } from "../show/plan";
 import { CROWD_MOVES, crowdMoves, HOLD, invader, INVASION, lead, TOYS, VICE } from "./choreo";
 import { SIGNATURES } from "../show/steps";
-import { readPeople, readStage, rowAt, unpack } from "./assets";
+import { readPeople, readProps, readStage, rowAt, unpack } from "./assets";
 
 const load = async (f: string) => { const b = readFileSync(new URL(`./assets/${f}`, import.meta.url)); return unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); };
 const people = readPeople(await load("people.pack")), SECTIONS = ["intro", "verse", "chorus", "build", "drop", "break", "outro"] as const;
@@ -53,6 +53,18 @@ describe("the people made in Blender", () => {
   it("come in three sizes, each lighter than the last", () => {
     for (let k = 1; k <= 6; k++) { const n = [0, 1, 2].map((l) => people.meshes[`fan${k}.${l}`].index.length / 3); expect(n[0]).toBeGreaterThan(n[1] * 2); expect(n[1]).toBeGreaterThan(n[2] * 2); expect(n[2]).toBeLessThan(260); }
   });
+});
+
+describe("slapstick", () => {
+  const FIST = [-0.62, 1.005, 0] as [number, number, number];
+  it("a fist, or a bottle, is furthest out exactly when it should be", () => {
+    for (const [name, land] of [["b.hay", 0.5], ["b.smash", 0.5], ["b.onetwo", 0.55]] as const) { const far = Array.from({ length: 48 }, (_, i) => people.point(rowAt(people.moves[name], 0, i / 47), "hand.R", FIST)[2]), best = far.indexOf(Math.max(...far)) / 47; expect(Math.abs(best - land), name).toBeLessThan(0.09); expect(Math.max(...far), name).toBeGreaterThan(0.45); }
+  });
+  it("every move a joke asks for is there", () => { for (const m of ["b.onetwo", "b.hay", "b.smash", "b.leak", "b.dizzy", "b.super", "b.flung", "b.sit", "b.tow", "b.panic", "b.hug", "b.flex"]) expect(people.moves[m], m).toBeDefined(); });
+});
+
+describe("the props made in Blender", () => {
+  it("are all in one file, and every point of them has a colour", async () => { const p = readProps(await load("props.pack")); expect(Object.keys(p.things).sort()).toEqual(["beach", "bottle", "duck", "lantern", "moon", "moon.lids", "moon.mouth", "ship", "sign", "star", "whale"]); for (const s of Object.values(p.things)) for (let i = 0; i < s.paint.length; i += 4) expect(s.paint[i] * 4).toBeLessThan(p.paint.length); });
 });
 
 describe("the stage made in Blender", () => {

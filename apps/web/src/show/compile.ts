@@ -5,13 +5,17 @@
  */
 import type { SectionLabel, ShowScript } from "../festival/analysis/analyze";
 import { ceiling } from "./acts";
+import { duelPlan } from "./duel";
+import { cast, isRodeo, mixVibes } from "./figures";
+import { BIG, INSIDE, jokes, middleOf, ragePack, roleOf, SMALL, spiritOf, type Taken } from "./moments";
 import { CONCEPT } from "./concepts";
+import type { Spirit } from "../festival/gags";
 import { type JumpId, plungeFor } from "../festival/jumps";
 import { type Feeling, feelings, turnBar, weaves } from "./feeling";
 import { stepsFor } from "./steps";
 import { PLAN_VERSION, rng, STATE_LANES, type CameraStyle, type ConceptId, type Cue, type DanceStyle, type InShow, type Lane, type LightId, type LightStyle, type PlanSection, type ShotId, type ShowPlan, type Treatment } from "./plan";
 
-export interface Song { key: string; title: string; artist: string }
+export interface Song { key: string; title: string; artist: string; album?: string | null }
 export interface CompileOptions { act: number; /** 0 = the rehearsed night (what the cue sheet prints). */ night: number; /** Which moves are this song's own (steps.ts). Left out: worked out from the key. */ slot?: number; /** Its place in an album played as one show. */ show?: InShow | null }
 
 const clamp = (v: number, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -120,9 +124,13 @@ const WILD: [string, number, string][] = [
   ["surfer", 0.55, "Somebody goes over the top of the crowd toward the stage."],
   ["flare", 0.6, "Someone in the crowd lights a red flare. It wasn't on the running order."],
   ["balls", 0.45, "Giant inflatables get loose over the field."],
+  ["flop", 0.55, "A stage dive, and everybody has the same idea: not me."],
+  ["slip", 0.45, "Somebody mopped the stage and nobody said."],
+  ["chase", 0.5, "Somebody gets past security, and stays past them."],
+  ["two", 0.6, "Somebody chases the performer. The performer has had enough of it. Two punches, and back on the next line."],
+  ["leak", 0.5, "Somebody couldn't wait for the end of the set, and the performer was standing there."],
   ["dive", 0.75, "One of the dancers runs the length of the runway and jumps."],
   ["flag", 0.4, "A huge flag comes up in the middle of the crowd."],
-  ["trip", 0.5, "Something on the stage opens and you go through it."],
   ["meteor", 0.3, "Something crosses the sky. Half the crowd misses it."],
   ["search", 0.35, "A searchlight picks one person out and stays on them."],
   ["ring", 0.35, "A smoke ring rolls out over the field."],
@@ -157,6 +165,13 @@ export function compileShow(song: Song, script: ShowScript, t: Treatment, o: Com
     const used = drops.length >= ideas.length ? ideas : [...ideas.slice(0, drops.length - 1), ideas[ideas.length - 1]];
     used.forEach((c, k) => { drops[used.length === 1 ? drops.length - 1 : Math.round((k * (drops.length - 1)) / (used.length - 1))].concept = c; });
   }
+
+  // --- the one trip, and what kind of song this is
+  const role = roleOf({ drops, duration, energy, part: show?.part });
+  const bout = isRodeo(song.artist, song.album) ? duelPlan({ duration, bpm, sections, drops, show }) : null; // the end of that fight has the drop it ends on to itself
+  const spirit = spiritOf({ energy, role, heat: mixVibes(cast(song.artist, song.title))?.heat ?? 0.8 });
+  const taken: Taken | null = bout?.merge ? { from: bout.merge - 34 * beat, to: Math.min(duration, bout.merge + (bout.rap + 8) * beat), room: INSIDE * beat + 1 } : null;
+  const mid = middleOf(sections, drops, duration, grid, taken), holeBars = Math.max(barLen * 4 < 9 ? 4 : 2, Math.ceil(3 / barLen)), trip = mid && { ...mid, from: Math.max(0, timeOf(barAt(mid.t) - holeBars)) };
 
   const cues: Cue[] = [];
   const last = new Map<Lane, string>();
@@ -253,8 +268,10 @@ export function compileShow(song: Song, script: ShowScript, t: Treatment, o: Com
     } else if (s.label === "chorus" && I > 0.78) for (let b = 0; b < s.bars; b += 8) add("pyro", at(b), 1.5, "sparks", I * 0.7, "A row of sparks along the lip to mark the chorus.");
 
     // --- crowd and dancers
-    add("crowd", s.start, len, CROWD[s.label][0], I, CROWD[s.label][1]);
-    if (s.label === "drop" && drop?.concept !== "void") {
+    if (role === "slow" && (s.label === "verse" || s.label === "build")) add("crowd", s.start, len, "lights", I, "A slow one: phones up, all of them, all the way back.");
+    else add("crowd", s.start, len, CROWD[s.label][0], I, CROWD[s.label][1]);
+    if (role === "slow") { if (s.label === "drop" && s.bars >= 8) add("crowd", at(4), len, "bliss", I, CROWD_FEEL.euphoria); }
+    else if (s.label === "drop" && drop?.concept !== "void") {
       const beats: [number, string, string][] = feel.filter((f) => f.bar > 0 || f.kind === "euphoria").map((f) => [f.bar, f.kind === "euphoria" ? "bliss" : f.kind === "both" ? "both" : "pit", CROWD_FEEL[f.kind]]);
       if (s.bars >= 8 && energy >= 6 && feelAt(4) === "rage") beats.push([4, "pit", "The pit opens now that everyone has landed."]);
       for (const [b, kind, why] of beats.sort((a, b) => a[0] - b[0])) add("crowd", at(b), len, kind, I, why);
@@ -296,17 +313,32 @@ export function compileShow(song: Song, script: ShowScript, t: Treatment, o: Com
     add("stage", best.start, Math.min(best.end - best.start, c.bars * barLen), ideas[0], Math.max(0.6, best.intensity), `No drop in this song, so its biggest part carries it. ${c.why}`);
   }
 
+  // a slow one always has them going up over everybody, somewhere the trip isn't
+  if (role === "slow" && !cues.some((c) => c.lane === "stage" && c.kind === "lift")) {
+    const high = sections.filter((s) => ["drop", "chorus", "verse"].includes(s.label) && s.bars >= 6).map((s) => ({ s, from: trip && Math.abs(s.start - trip.t) < 0.1 ? timeOf(barAt(trip.t) + INSIDE / 4) : s.start })).filter((x) => !trip || x.from > trip.t || x.from + 9 < trip.from).sort((a, b) => b.s.intensity - a.s.intensity)[0];
+    if (high) up(high.from, Math.min(high.s.end - high.from, Math.max(9, barLen * 8)), Math.max(0.5, high.s.intensity), "Nothing burns and nobody jumps. The performer rises slowly over all those lights.");
+  }
   cameras(sections, drops, t, energy, o.night, song.key, { barAt, timeOf, barLen, duration, rises: [...rises, ...drops.filter((d) => d.concept === "ascension").map((d) => d.t)], soft }, add);
-  // the last two bars before every other drop, and before the biggest: a black hole takes everything, and lets go on the beat
-  const most = drops.reduce<(typeof drops)[number] | null>((x, d) => { const I = (q: typeof d) => sections.find((s) => Math.abs(s.start - q.t) < barLen * 0.6)?.intensity ?? 0; return !x || I(d) >= I(x) ? d : x; }, null);
-  const theirs = weave; // he stops and stares out of it: every time, and with long enough to stare back
-  drops.forEach((d, i) => {
-    const run = sections.find((s) => s.label === "build" && Math.abs(s.end - d.t) < barLen * 0.6); if (!run || (i % 2 === 0 && d !== most && !theirs)) return;
-    const len = Math.min(run.end - run.start, Math.max(theirs && barLen * 4 < 9 ? 4 : 2, Math.ceil(3 / barLen)) * barLen); add("wild", d.t - len, len, "blackhole", 1, "A black hole opens over the stage, swallows the lights, the crowd and the sky, and lets go on the drop.");
-  });
-  surprises(sections, o.night, song.key, { barAt, timeOf }, add);
-  const dive = goesIn(sections, cues, steps, { barAt, timeOf }, energy, show?.part === "close", o.slot ?? hash(song.key));
+  // a black hole takes everything, once, in the middle, and lets go on the beat
+  if (trip) {
+    add("wild", trip.from, trip.t - trip.from, "blackhole", 1, "A black hole opens over the stage. It becomes two eyes, they stop on you, and it takes the lights, the crowd, the sky and you. Once a song.");
+    for (let i = cues.length - 1; i >= 0; i--) { const c = cues[i]; if (c.lane === "stage" && c.kind === "lift" && c.t < trip.t - 0.05 && c.t + c.dur > trip.from - barLen) { const left = trip.from - barLen - c.t; if (left < barLen * 3) cues.splice(i, 1); else c.dur = round(left); } } // back on the ground, to stare
+  }
+  const pack = ragePack({ role, energy, bpm, barLen, duration, seed: hash(song.key), sections, drops, trip, taken, lifts: cues.filter((c) => c.lane === "stage" && ["lift", "ascension", "void", "ritual"].includes(c.kind)), barAt, timeOf });
+  for (const m of pack) add("wild", m.t, m.dur, m.kind, m.level, m.why);
+  const crowdBar = pack.find((m) => m.kind === "takeover");
+  if (crowdBar) {
+    for (let i = cues.length - 1; i >= 0; i--) if (cues[i].lane === "crowd" && cues[i].t > crowdBar.t - 0.05 && cues[i].t < crowdBar.t + crowdBar.dur - 0.05) cues.splice(i, 1);
+    last.delete("crowd"); last.delete("light");
+    add("crowd", crowdBar.t, crowdBar.dur, "hands", 1, "Every hand in the place."); add("light", crowdBar.t, crowdBar.dur, "halo", 0.5, "The lights turn round to look at the crowd."); add("sound", crowdBar.t, crowdBar.dur, "choir", 1, "The song drops away and they carry it.");
+  }
+  surprises(sections, o.night, song.key, { barAt, timeOf }, spirit, add);
+  const alone = (a: number, b: number) => pack.every((m) => m.kind === "threepits" || b < m.t - 1 || a > m.t + m.dur + 1) && (!trip || b < trip.from - 1 || a > trip.t + INSIDE * beat + 1);
+  const dive = role === "slow" ? null : goesIn(sections, cues, steps, { barAt, timeOf }, energy, show?.part === "close", o.slot ?? hash(song.key), alone);
+  for (let i = cues.length - 1; i >= 0; i--) { const c = cues[i]; if (c.lane === "wild" && !BIG.has(c.kind) && c.kind !== "threepits" && (SMALL.has(c.kind) ? !alone(c.t, c.t + c.dur) : trip && c.t > trip.from - 1 && c.t < trip.t + INSIDE * beat)) cues.splice(i, 1); }
   if (dive) { for (let i = cues.length - 1; i >= 0; i--) if (cues[i].lane === "wild" && ["edge", "slab", "fists", "dive"].includes(cues[i].kind) && cues[i].t > dive.t - 8 && cues[i].t < dive.t + dive.dur) cues.splice(i, 1); add("wild", dive.t, dive.dur, "plunge", dive.level, "The performer goes off the stage into everybody's hands, and is carried round and back."); }
+  for (const t of jokes(sections, pack, trip && { from: trip.from, to: trip.t + INSIDE * beat }, spirit, hash(song.key) * 5 + o.night * 31, { barAt, timeOf })) add("wild", t, 12, "gag", 1, "Something ridiculous, out of the bag. Not the same thing tomorrow night.");
+  if (role === "slow") for (let i = cues.length - 1; i >= 0; i--) if (cues[i].lane === "pyro" && !["co2", "confetti"].includes(cues[i].kind)) cues.splice(i, 1);
   if (show) {
     add("wild", 0.2, 8, "title", 1, `${show.no} of ${show.of}: the song says its name.`);
     if (show.part === "open") add("wild", 0, 9, "open", 1, "The first song of the album. Nothing but dark, two lamps, and then fire.");
@@ -321,16 +353,16 @@ export function compileShow(song: Song, script: ShowScript, t: Treatment, o: Com
     }
   }
   cues.sort((a, b) => a.t - b.t || a.id.localeCompare(b.id));
-  return { v: PLAN_VERSION, key: song.key, title: song.title, artist: song.artist, duration: round(duration), bpm, energy, act: o.act, treatment: t, sections, drops, cues, steps, show };
+  return { v: PLAN_VERSION, key: song.key, title: song.title, artist: song.artist, duration: round(duration), bpm, energy, act: o.act, treatment: t, sections, drops, cues, steps, show, role, spirit };
 }
 
 /** The one time in a song the performer jumps in themself: on the ground, in a loud part, with time to get back before they are needed. */
-function goesIn(sections: PlanSection[], cues: Cue[], steps: { jump: JumpId }, g: { barAt(t: number): number; timeOf(b: number): number }, energy: number, last: boolean, slot: number): { t: number; dur: number; level: number } | null {
+function goesIn(sections: PlanSection[], cues: Cue[], steps: { jump: JumpId }, g: { barAt(t: number): number; timeOf(b: number): number }, energy: number, last: boolean, slot: number, alone: (a: number, b: number) => boolean): { t: number; dur: number; level: number } | null {
   if (!last && (energy < 5.5 || slot % 3 === 2)) return null;
   const dur = plungeFor(steps.jump) + 3.5, up = cues.filter((c) => c.lane === "stage"), loud = sections.filter((s) => (s.label === "drop" || s.label === "chorus" || s.label === "verse") && s.intensity > 0.45).sort((a, b) => b.intensity - a.intensity);
   for (const s of loud) for (let b = 4; b < s.bars; b += 4) {
     const t = g.timeOf(g.barAt(s.start) + b), end = t + dur;
-    if (end > (sections.at(-1)?.end ?? 0) - 4 || up.some((c) => t <= c.t + c.dur + 2 && end >= c.t - 3) || sections.some((x) => x.label === "build" && end > x.end - 4 && t < x.end)) continue;
+    if (end > (sections.at(-1)?.end ?? 0) - 4 || !alone(t, end) || up.some((c) => t <= c.t + c.dur + 2 && end >= c.t - 3) || sections.some((x) => x.label === "build" && end > x.end - 4 && t < x.end)) continue;
     return { t, dur, level: Math.max(0.5, s.intensity) };
   }
   return null;
@@ -372,7 +404,7 @@ function cameras(sections: PlanSection[], drops: ShowPlan["drops"], t: Treatment
 }
 
 /** Things nobody planned. They change every night and stay out of the way of the last bar before a drop. */
-function surprises(sections: PlanSection[], night: number, key: string, g: { barAt(t: number): number; timeOf(b: number): number }, add: Add): void {
+function surprises(sections: PlanSection[], night: number, key: string, g: { barAt(t: number): number; timeOf(b: number): number }, spirit: Spirit, add: Add): void {
   const r = rng(hash(key) * 3 + night * 104729 + 11);
   let at = 12 + r() * 14, prev = "";
   const end = sections.at(-1)?.end ?? 0;
@@ -380,7 +412,7 @@ function surprises(sections: PlanSection[], night: number, key: string, g: { bar
     const s = sections.find((x) => at >= x.start && at < x.end);
     const t = g.timeOf(g.barAt(at));
     if (s && !(s.label === "build" && s.end - t < 5)) {
-      const fits = WILD.filter(([k, need]) => k !== prev && need <= s.intensity + 0.12);
+      const quiet = s.label === "break" || s.label === "intro" || s.label === "outro", fits = WILD.filter(([k, need]) => k !== prev && need <= s.intensity + 0.12 && (!quiet || k === "meteor") && (spirit === "rage" || !SMALL.has(k) || k === "edge"));
       if (fits.length) { const [kind, , why] = fits[Math.floor(r() * fits.length)]; add("wild", t, 6, kind, Math.max(0.4, s.intensity), why); prev = kind; }
     }
     at += 14 + r() * (s && s.intensity > 0.7 ? 12 : 26);

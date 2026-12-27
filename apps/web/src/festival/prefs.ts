@@ -2,6 +2,7 @@
 import { create } from "zustand";
 import type { Cue, Feel, Festival, Quality, Ride } from "./festival";
 import { Encore } from "./setlist";
+import type { Recorder } from "./keep";
 import type { SetChoice } from "./sets";
 import type { ShowSource } from "./types";
 
@@ -42,6 +43,8 @@ interface Prefs {
 interface FestivalState extends Prefs {
   /** true while the full-screen player shows the Festival view. */
   full: boolean;
+  /** What the show has just said about itself, and how many times it has said something. */
+  said: { words: string; n: number };
   set(p: Partial<Prefs>): void;
   setFull(full: boolean): void;
 }
@@ -65,6 +68,7 @@ function load(): Prefs {
 export const useFestival = create<FestivalState>((set, get) => ({
   ...load(),
   full: false,
+  said: { words: "", n: 0 },
   set(p) {
     set(p);
     const { quality, world, stand, photosafe, lyrics, surreal, vice, ride, haptics, visits, liveSound } = get();
@@ -93,7 +97,7 @@ export function setActiveFestival(f: Festival | null, source: ShowSource | null 
   active = f;
   playing = source;
   encore.reset();
-  if (f) f.onFeel = feel;
+  if (f) { f.onFeel = feel; f.onSay = (words) => useFestival.setState((s) => ({ said: { words, n: s.said.n + 1 } })); }
   // for checking a moment from the console: chillFest().setShot("pit")
   (window as unknown as { chillFest: () => Festival | null }).chillFest = activeFestival;
 }
@@ -123,6 +127,19 @@ function feel(f: Feel): void {
   const s = useFestival.getState();
   if (s.full && s.haptics && !reduced) navigator.vibrate?.(THUMP[f]);
 }
+
+let tape: Recorder | null = null;
+export function setRecorder(r: Recorder | null): void { tape = r; }
+/** Is there enough behind us to be worth keeping? */
+export function canSave(): boolean { return (tape?.has ?? 0) >= 6; }
+/** The last fifteen seconds, as a film in your downloads. False: there wasn't one. */
+export async function saveThat(name: string): Promise<boolean> {
+  const got = await tape?.save(name); if (!got) return false;
+  const url = URL.createObjectURL(got.blob), a = document.createElement("a"); a.href = url; a.download = got.file; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000); return true;
+}
+
+/** One press, one ridiculous thing. False while there is nobody there to see it. */
+export function causeChaos(): boolean { return !!active?.cause(); }
 
 /** Fire an effect on the running show (FX pads). */
 export function fireCue(cue: Cue): void { active?.cue(cue); }

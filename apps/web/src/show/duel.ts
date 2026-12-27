@@ -34,8 +34,8 @@ const BLOWS: { giant: string; hero: string; by: "giant" | "hero" }[] = [
   { giant: "g.smash", hero: "a.duck", by: "giant" }, { giant: "g.kick", hero: "a.duck", by: "giant" }, { giant: "g.reel", hero: "a.swing", by: "hero" }, { giant: "g.stamp", hero: "a.hit", by: "giant" }, { giant: "g.slam", hero: "a.hit", by: "giant" },
   { giant: "g.reel", hero: "a.shove", by: "hero" }, { giant: "g.punch", hero: "a.duck", by: "giant" }, { giant: "g.smash", hero: "a.hit", by: "giant" }, { giant: "g.reel", hero: "a.shove", by: "hero" }, { giant: "g.slam", hero: "a.duck", by: "giant" }, { giant: "g.kick", hero: "a.hit", by: "giant" },
 ];
-/** Between rounds, two bars each. Whenever he rages his head he stops dead afterwards and looks at you. Quiet parts have room for three of these, loud ones for one. */
-const REST = [["g.whip", "g.stare", "g.hurl"], ["g.breathe", "g.look", "g.stare"], ["g.hurl", "g.whip", "g.stare"], ["a.rage", "g.breathe", "g.loom"]], QUICK = ["g.hurl", "g.stare", "g.breathe", "g.stare"];
+/** Between rounds, two bars each. He never stops to look at you here: he does that once a song, out of the black hole (moments.ts). Quiet parts have room for three of these, loud ones for one. */
+const REST = [["g.whip", "g.breathe", "g.hurl"], ["g.breathe", "g.look", "g.whip"], ["g.hurl", "g.whip", "g.breathe"], ["a.rage", "g.breathe", "g.loom"]], QUICK = ["g.hurl", "g.whip", "g.breathe", "g.whip"];
 
 /** `beat`: the beat the dancing is on, so that everybody's fist lands with the drums. */
 export function duel(p: DuelPlan, t: number, beat: number): Duel {

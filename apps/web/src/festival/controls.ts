@@ -6,6 +6,8 @@ import type { Festival } from "./festival";
 
 export interface PitActions {
   runBack(): void;
+  /** Something ridiculous, please. Works from anywhere, also from the cameras. */
+  chaos?(): void;
   /** The stick appeared, moved or went away (for drawing it). */
   stick?(at: { x: number; y: number; dx: number; dy: number } | null): void;
   /** First time they move or look. */
@@ -32,9 +34,10 @@ export function bindPit(surface: HTMLElement, fest: () => Festival | null, act: 
   };
   const onKey = (e: KeyboardEvent) => {
     const f = fest();
-    if (!f || f.ride === "watch" || e.ctrlKey || e.metaKey || e.altKey) return;
-    const el = e.target as HTMLElement;
-    if (el.closest?.("input, select, textarea, [contenteditable]") || (e.code === "Space" && el.closest?.("button, a"))) return;
+    if (!f || e.ctrlKey || e.metaKey || e.altKey) return;
+    const el = e.target as HTMLElement, typing = !!el.closest?.("input, select, textarea, [contenteditable]");
+    if (e.code === "KeyC" && e.type === "keydown" && !typing && act.chaos) { if (!e.repeat) act.chaos(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (f.ride === "watch" || typing || (e.code === "Space" && el.closest?.("button, a"))) return;
     let used = true;
     if (e.type === "keyup") { if (!down.delete(e.code)) return; walk(); return; }
     if (HELD[e.code] && f.ride === "pit") { down.add(e.code); walk(); act.moved?.(); }

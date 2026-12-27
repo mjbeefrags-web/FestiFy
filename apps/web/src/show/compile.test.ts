@@ -145,22 +145,6 @@ describe("a long run of verses", () => {
     const at = p.cues.filter((c) => ["light", "screen", "dancers"].includes(c.lane) && c.t >= bar * 4 - 0.01 && c.t <= bar * 47 + 0.01).map((c) => c.t).sort((a, b) => a - b);
     expect(Math.max(...at.slice(1).map((t, i) => t - at[i]))).toBeLessThan(28);
   });
-
-  it("opens a black hole over the stage before the drops that deserve it, and it lets go on the beat they land", () => {
-    const p = plan(), holes = p.cues.filter((c) => c.lane === "wild" && c.kind === "blackhole");
-    expect(holes.length).toBeGreaterThan(0);
-    expect(holes.length).toBeLessThanOrEqual(Math.ceil(p.drops.length / 2) + 1);
-    for (const h of holes) { expect(p.drops.some((d) => Math.abs(d.t - (h.t + h.dur)) < 0.05), `${h.t}+${h.dur}`).toBe(true); expect(h.dur).toBeGreaterThan(1.5); }
-  });
-});
-
-describe("somebody who stares out of it", () => {
-  const his = (artist: string) => { const p = compileShow({ ...meta, artist }, song(), T, { act: 2, night: 0 }); return { p, holes: p.cues.filter((c) => c.kind === "blackhole") }; };
-  it("gets it before every drop that has a build, with time to stare, and it still ends on the beat", () => {
-    const { p, holes } = his("Travis Scott"), built = p.drops.filter((d) => p.sections.some((s) => s.label === "build" && Math.abs(s.end - d.t) < 1)), bar = 240 / p.bpm;
-    expect(holes.length).toBe(built.length); expect(holes.length).toBeGreaterThanOrEqual(his("Someone").holes.length);
-    for (const h of holes) { expect(h.dur).toBeGreaterThan(bar * 2 - 0.01); expect(h.dur).toBeLessThan(9.01); expect(p.drops.some((d) => Math.abs(d.t - h.t - h.dur) < 0.05)).toBe(true); }
-  });
 });
 
 describe("rage and euphoria in one song", () => {

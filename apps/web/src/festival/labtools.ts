@@ -14,7 +14,7 @@ export async function openSong(fest: Festival, id: string, over: Partial<Treatme
   const [track] = (await (await fetch(`/api/v1/tracks?ids=${id}`)).json()) as { title: string; artist: string; album?: string; album_id: number; track_number: number }[];
   const saved = await fetch(`/api/v1/shows/${id}/plan`).then((r) => (r.ok ? r.json() : null)).catch(() => null) as { treatment?: Treatment } | null;
   const key = songKey(track.title, track.artist), treatment = { ...(saved?.treatment ?? autoTreatment(key, script)), ...over };
-  fest.play(new ShowRunner(compileShow({ key, title: track.title, artist: track.artist }, script, treatment, { act: part === "open" ? 1 : part === "close" ? 7 : 5, night: 0, slot: track.album_id * 7 + track.track_number - 1, show: part === undefined ? null : { part, no: track.track_number, of: 17 } })));
+  fest.play(new ShowRunner(compileShow({ key, title: track.title, artist: track.artist, album: track.album }, script, treatment, { act: part === "open" ? 1 : part === "close" ? 7 : 5, night: 0, slot: track.album_id * 7 + track.track_number - 1, show: part === undefined ? null : { part, no: track.track_number, of: 17 } })));
   fest.setWorld("show");
   fest.setAlbum(track.album, "auto", track.artist, track.title);
   return loud ? new HeardSong(track.title, script, `/api/v1/shows/${id}/sound`) : new SilentSong(track.title, script);

@@ -13,20 +13,22 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.6.0",
+  version: "3.7.0",
   slides: [
-    { art: "tune", title: "Press play. That's it.", rows: ["Whole songs", "No download first", "Next songs kept ready", "Download if you want to keep it"],
-      say: "Hey, it's Nova. Any song you find now plays in full, no download needed. The first one takes a few seconds to find, and the next ones in your queue get ready while you listen, and downloading is there for the ones you want to keep." },
-    { art: "portal", title: "The black hole is watching you",
-      say: "Before the drop, the black hole opens one gold eye and looks round. Then it splits in two, one red and one violet, and they land on whoever is staring at you." },
-    { art: "stage", title: "Everybody stops",
-      say: "The performer, the giant in the sky and the one in the ASTROWORLD mountain all have those eyes. They stop dead, they stare, and on the drop their pupils swallow you." },
-    { art: "sync", title: "Visuals that hit on the beat",
-      say: "Inside, a ring goes past you on every beat and the pattern changes at every new bar. On ASTROWORLD, you ride through a fairground." },
-    { art: "tune", title: "Lighter and faster", rows: ["Smaller covers", "Quicker start", "Cooler phone", "Quiet when idle"],
-      say: "Festi loads less, starts sooner, and leaves your graphics card alone when nothing is moving." },
-    { art: "hello", title: "Update with one button",
-      say: "From now on the web app tells you when there's a new version too. Press Update now, and your song carries on from the same place." },
+    { art: "pit", title: "There is a Chaos button",
+      say: "Hey, it's Nova. The festival has one big yellow button now, and it is called Chaos. Press it and something ridiculous happens. Press it again and it is something else. On a keyboard it's the C key." },
+    { art: "stage", title: "What could go wrong", rows: ["A very large duck", "Somebody couldn't wait for the toilet", "Two punches, and back to the song", "Bottles over heads"],
+      say: "A giant duck. A flying saucer. Fans who get up on the stage and shouldn't have. Fights in the crowd with stars going round their heads. Songs also set these off by themselves, so keep an eye out." },
+    { art: "stage", title: "Rage songs and beautiful songs",
+      say: "Hard songs get the fights. Slow ones get something else: a whale going by overhead, a sky full of lanterns, and a security guard who only wants to dance." },
+    { art: "show", title: "Watch never looks at nothing",
+      say: "In Watch, the camera goes to whoever is doing something. It doesn't stay on an empty view, and it opens up when the lights are low." },
+    { art: "pit", title: "People fall over now",
+      say: "Push, and the people round you go down like skittles and get up again. Hit the beach balls. And somewhere in the crowd there is a very small duck. Go and find it." },
+    { art: "portal", title: "One trip per song",
+      say: "The stare, the eyes and the black hole come once now, in the middle of the song, so it means something when it happens." },
+    { art: "show", title: "Again? And save that",
+      say: "After the hardest drop, one tap takes you back to it, harder. And when something good happens on a computer, Save that puts the last fifteen seconds in your downloads, upright, ready to send to a friend." },
   ],
 };
 

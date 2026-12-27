@@ -31,7 +31,10 @@
 .stage.isFestival > :not(.stageBody):not(.stageBackdrop) { position: relative; z-index: 2; transition: opacity .5s var(--ease-io); }
 .pitSurface { position: absolute; inset: 0; z-index: 0; touch-action: none; cursor: grab; outline: none; }
 .pitSurface:active { cursor: grabbing; }
-.pitSurface:focus-visible { box-shadow: inset 0 0 0 3px var(--lamp); }
+/* you can see where you are for a moment, and then it gets out of the way of the show */
+.pitSurface:focus-visible { animation: pitFocus 1.6s ease-out both; }
+@keyframes pitFocus { 0%, 45% { box-shadow: inset 0 0 0 3px var(--lamp); } 100% { box-shadow: inset 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .pitSurface:focus-visible { animation: none; box-shadow: inset 0 0 0 2px var(--lamp); } }
 .stage.isFestival .stageBody { align-items: end; pointer-events: none; }
 .pitHud { position: relative; z-index: 2; width: 100%; display: grid; gap: 14px; justify-items: center; transition: opacity .5s var(--ease-io); }
 .pitHud button { pointer-events: auto; }
@@ -46,10 +49,25 @@
 .pitCam option { background: #0c0c22; }
 .runBack {
   display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border-radius: 22px;
-  background: var(--lamp); color: var(--lamp-ink); font: 800 var(--step-0)/1 var(--font-display); font-stretch: 110%;
+  background: rgb(12 12 34 / .66); backdrop-filter: blur(12px); color: var(--moon); font: 700 var(--step-0)/1 var(--font-display); font-stretch: 110%;
   transition: transform .12s var(--ease-out), background-color .15s, opacity .3s;
 }
-.runBack:hover:not(:disabled) { background: var(--lamp-hi); }
+.runBack:hover:not(:disabled) { background: rgb(40 40 84 / .8); }
+.runBack[data-asking] { background: var(--moon); color: var(--lamp-ink); animation: ask .5s var(--ease-out); }
+.runBack[data-asking]:hover { background: #fff; }
+@keyframes ask { 0% { scale: 1; } 40% { scale: 1.14; } }
+/* the one big button: leans a little, and squashes when you hit it */
+.chaos {
+  height: 56px; padding: 0 28px; border-radius: 28px; background: var(--lamp); color: var(--lamp-ink); rotate: -2.5deg;
+  font: 900 var(--step-1)/1 var(--font-display); font-stretch: 125%; transition: scale .14s var(--ease-out), rotate .14s var(--ease-out), background-color .15s;
+}
+.chaos:hover { background: var(--lamp-hi); rotate: 1.5deg; }
+.chaos:active { scale: 1.08 .82; }
+.keepThat { height: 44px; padding: 0 20px; border-radius: 22px; background: var(--moon); color: var(--lamp-ink); font: 800 var(--step-0)/1 var(--font-display); animation: ask .5s var(--ease-out); }
+.keepThat:hover { background: #fff; }
+.pitSaid { min-height: 1.3em; font: 900 clamp(1.5rem, 4.2vw, 3rem)/1.1 var(--font-display); font-stretch: 120%; text-align: center; text-wrap: balance; pointer-events: none; }
+.pitSaid p { margin: 0; color: var(--moon); text-shadow: 0 2px 0 #0c0c22, 0 0 24px rgb(12 12 34 / .8); animation: said 3s var(--ease-out) both; }
+@keyframes said { 0% { opacity: 0; scale: .7; rotate: -3deg; } 7% { opacity: 1; scale: 1.08; rotate: 1deg; } 12%, 85% { opacity: 1; scale: 1; rotate: 0deg; } 100% { opacity: 0; } }
 .runBack:active:not(:disabled) { transform: scale(.95); }
 .runBack:disabled { background: rgb(12 12 34 / .66); color: var(--moon); opacity: .6; }
 .runBack b { min-width: 22px; padding: 4px 6px; border-radius: 11px; background: var(--lamp-ink); color: var(--lamp); text-align: center; font-size: 13px; }
@@ -68,7 +86,7 @@
 }
 /* nobody touching anything: only the show */
 .stage.isFestival[data-idle] { cursor: none; }
-.stage.isFestival[data-idle] > :not(.stageBody):not(.stageBackdrop), .stage.isFestival[data-idle] .pitHud,
+.stage.isFestival[data-idle] > :not(.stageBody):not(.stageBackdrop), .stage.isFestival[data-idle] .pitHud > :not(.pitSaid),
 .stage.isFestival[data-idle]::before, .stage.isFestival[data-idle]::after { opacity: 0; }
 .stage.isFestival::before, .stage.isFestival::after { transition: opacity .5s var(--ease-io); }
 
@@ -89,6 +107,7 @@
   .stage.isFestival .stageTitles p { font-size: var(--step-0); margin-top: 2px; }
   .stage.isFestival .stageControls .playBtn { width: 58px; height: 58px; }
   .pitBar { gap: 8px; }
+  .chaos { flex: 1 0 100%; order: -1; }
   .pitBar .segmented button { padding-inline: 11px; font-size: var(--step--1); }
 }
 /* a phone on its side: the show gets the height */
@@ -97,4 +116,4 @@
   .stage.isFestival .stageInfo, .stage.isFestival .stageTimeline { display: none; }
   .stage.isFestival .stageControls { position: absolute !important; right: 12px; top: 56px; width: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .pitHow, .pitHud { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pitHow, .pitHud { transition: none; } .pitSaid p, .keepThat, .runBack[data-asking] { animation-name: none; } .chaos, .chaos:hover { rotate: 0deg; } }

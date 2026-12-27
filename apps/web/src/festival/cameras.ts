@@ -69,6 +69,8 @@ function angle(shot: ShotId, c: CamCtx): View {
 const HANDS = { x: 0, y: 25, z: -24 };
 
 /** The last drop, four beats each: whoever grows, whoever raps, whoever is down there. */
+/** Is this one of the bars whose blow is cut in three? */
+export const CUT = (beat: number) => { const n = Math.floor(beat / 4 + 1e-6) % 8; return n === 1 || n === 4; };
 const TOUR = ["raps", "roots", "stare", "party", "raps", "trunk", "party", "raps", "under", "party", "branches", "raps", "flowers", "party", "raps", "all"] as const;
 /** The fight and how it ends: from low in the crowd so that both of them are in it, close on him as he goes, wide for the tree. null: the show's own cameras. */
 export function duelShot(d: Duel, beat: number, hero: { x: number; y: number; z: number; face: number }, gentle: boolean): (View & { id: string }) | null {
@@ -78,7 +80,7 @@ export function duelShot(d: Duel, beat: number, hero: { x: number; y: number; z:
   if (d.phase === "clap") return v("clap", [2.6, 2.9, 25 - u * 2 * s], [0, 12.5, -8], 72, 0.02);
   if (d.phase === "down") { const q = d.down, m = (a: number, b: number) => a + (b - a) * q; return v("he comes down", [m(3.5, 5.6), m(3.4, 4.6), m(21, 11.5)], [m(0, 1.4), m(17, 3.9), m(-24, 3)], m(70, 46), 0.03 + 0.03 * q); }
   if (d.phase === "raps") {                                                                                            // him with the microphone, a part of the tree, the party, and round again: always the part that is growing just then
-    const w = d.since / 4 - Math.floor(d.since / 4), n = Math.min(TOUR.length - 1, Math.floor((Math.floor(d.since / 4 + 1e-6) * 4 / Math.max(1, d.since)) * d.through * TOUR.length + 1e-3)), X = TREE.x, Z = TREE.z, go = w * s, what = TOUR[n], on = (id: string, a: number, r: number, y: number, look: V3, fov: number) => v(id, [X + Math.sin(a) * r, y, Z + Math.cos(a) * r], look, fov, 0.02);
+    const w = d.since / 4 - Math.floor(d.since / 4), n = Math.min(TOUR.length - 1, Math.floor((Math.floor(d.since / 4 + 1e-6) * 4 / Math.max(1, d.since)) * d.through * TOUR.length + 1e-3)), X = TREE.x, Z = TREE.z, go = w * s * (TOUR[n] === "raps" || TOUR[n] === "stare" || TOUR[n] === "all" ? 1 : 0.14), what = TOUR[n], on = (id: string, a: number, r: number, y: number, look: V3, fov: number) => v(id, [X + Math.sin(a) * r, y, Z + Math.cos(a) * r], look, fov, 0.02);
     if (what === "party") return null;
     if (what === "roots") return on("the roots", -1.05 + go * 0.55, 5.0 - go * 0.6, 2.75, [X - 0.9 + go * 0.8, 2.5, Z + 0.4], 50);
     if (what === "stare") return v("the two of them", [LANDS.x + 1.5, 4.3, LANDS.z + 2.6 + go * 0.4], [hero.x - 0.1, 3.75, hero.z], 40, 0.02);
@@ -98,6 +100,13 @@ export function duelShot(d: Duel, beat: number, hero: { x: number; y: number; z:
       const p = u * 8, t = tankAt(Math.max(p, LETS_GO), HANDS, HANDS), at: V3 = t.size ? [t.x, t.y, t.z] : [BEHIND.x, 3 + (p - 6.4) * 1.5, BEHIND.z]; return v("over your head", [-8.5, 3.1, 33], at, 74, t.size ? 0.05 : 0.14);
     }
     if (d.giant === "g.breathe") return v("he breathes", [12, 6, 24 - u * 3 * s], [0, 14, -20], 66, 0.02);
+  }
+  // Twice in eight bars a blow gets the three cuts it has in the film: far off with the camera nailed down, the hit itself, then his face, looking at you as if nothing happened. The other side every time.
+  if (d.phase === "fight" && d.hero && !gentle && CUT(beat)) {
+    const n = Math.floor(beat / 4 + 1e-6), at = beat - n * 4, R = ((n % 8) === 1) === (Math.floor(n / 8) % 2 === 0) ? 1 : -1, his = d.giant === "g.reel";
+    if (at < 2) return v(`here it comes ${R}`, [9 * R, 4.2, 30], [0, 12.5, -16], 58, 0);
+    if (at < 2.75) return his ? v("the hit, up there", [8 * R, 15, -10], [0, 20, -32], 62, 0.08, 0.06 * R) : v("the hit", [hero.x + 2.6 * R, hero.y + 0.5, hero.z + 3.4], [hero.x - 0.2 * R, hero.y + 1.7, hero.z - 1.5], 64, 0.12, 0.07 * R);
+    return v("his face", [5 * R, 25.5, -13], [0, 27.4, -33], 40, 0.01);
   }
   const four = ((k % 4) + 4) % 4; if (d.phase !== "fight" || four === 3) return null;
   if (four === 1 && (!d.hero || u >= 0.5)) return null;

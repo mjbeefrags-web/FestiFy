@@ -25,6 +25,8 @@ export interface Scene {
   energy: number; kick: number; beatPhase: number; onBeat: boolean;
   /** A drop is on: the pit is open for business. */
   wild: boolean;
+  /** 0..1 how little holds you down. */
+  light?: number;
   /** Reduced motion: nobody touches you and the camera stays level. */
   gentle: boolean;
 }
@@ -85,13 +87,13 @@ export class Body {
     this.move(this.vx * dt, this.vz * dt);
 
     if (input.jump && this.y === 0 && this.down < 0.2) {
-      this.vy = JUMP + (s.wild ? 0.5 : 0);
+      this.vy = (JUMP + (s.wild ? 0.5 : 0)) * (1 + 0.6 * (s.light ?? 0)) * (1 + Math.min(4, this.streak) * 0.09); // the longer you keep the beat, the higher you go
       ev.onBeatJump = jumpGrade(s.beatPhase);
       this.streak = ev.onBeatJump ? this.streak + 1 : 0;
     }
     if (this.vy !== 0 || this.y > 0) {
       this.y += this.vy * dt;
-      this.vy -= GRAVITY * dt;
+      this.vy -= GRAVITY * (1 - 0.86 * (s.light ?? 0)) * dt;
       if (this.y <= 0) { this.y = 0; this.vy = 0; ev.landed = true; }
     }
 

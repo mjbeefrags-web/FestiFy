@@ -4,7 +4,9 @@
  * compiled from the treatment and the song's own analysis). Pure types, no three.js.
  */
 import type { SectionLabel } from "../festival/analysis/analyze";
+import type { Spirit } from "../festival/gags";
 import type { ShowPart } from "./album";
+import type { Role } from "./moments";
 import type { Steps } from "./steps";
 
 export const PLAN_VERSION = 1;
@@ -114,6 +116,10 @@ export interface ShowPlan {
   steps: Steps;
   /** Where it comes in an album played as one show. null: it is just being played. */
   show: InShow | null;
+  /** What kind of song it is, from how it sounds (moments.ts). */
+  role: Role;
+  /** Rage, or beauty: what kind of thing is allowed to happen in it. */
+  spirit: Spirit;
 }
 export interface InShow { part: ShowPart; no: number; of: number }
 

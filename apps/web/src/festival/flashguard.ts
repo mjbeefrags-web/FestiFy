@@ -5,6 +5,7 @@
  * bright phase held down until it settles.
  */
 import * as THREE from "three";
+import { measure, type Picture } from "./eye";
 import { FullScreenQuad, Pass } from "three/examples/jsm/postprocessing/Pass.js";
 
 const VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
@@ -43,6 +44,12 @@ export class FlashGuard extends Pass {
     this.watch = make(WATCH); this.hold = make(HOLD); this.quad = new FullScreenQuad(this.watch);
   }
   tick(dt: number): void { this.dt = dt; }
+  /** What was on the screen a moment ago, 64 x 36, without waiting for the card: null while the last answer is still on its way. */
+  async peek(r: THREE.WebGLRenderer): Promise<Picture | null> {
+    if (this.asking || !this.enabled) return null; this.asking = true;
+    try { await r.readRenderTargetPixelsAsync(this.a, 0, 0, 64, 36, this.got); const g = this.got; return measure((i) => THREE.DataUtils.fromHalfFloat(g[i * 4 + 1]), 64, 36); } catch { return null; } finally { this.asking = false; }
+  }
+  private asking = false; private got = new Uint16Array(64 * 36 * 4);
   setSize(): void { /* the patches are the same at any size */ }
   render(r: THREE.WebGLRenderer, write: THREE.WebGLRenderTarget, read: THREE.WebGLRenderTarget): void {
     const w = this.watch.uniforms, h = this.hold.uniforms;

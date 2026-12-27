@@ -169,7 +169,7 @@ export function getAnalyser(): Graph {
     .then(() => {
       if (!chain) return;
       const node = new AudioWorkletNode(context, "true-peak-limiter", { channelCount: 2 });
-      chain.preLimit.disconnect();
+      chain.preLimit.disconnect(); if (tapped) chain.preLimit.connect(tapped);
       chain.comp.disconnect();
       chain.preLimit.connect(node); node.connect(gain);
       chain.limiter = node;
@@ -228,10 +228,11 @@ export function openDesk(): Desk | null {
   if (desk) return desk;
   if (!chain) return null;
   const { context, air, splitS, preLimit } = chain;
-  const tone = context.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 20000; tone.Q.value = 0.5;
-  air.disconnect(); air.connect(tone); tone.connect(splitS);
+  const tone = context.createBiquadFilter(); tone.type = "lowpass"; tone.frequency.value = 20000; tone.Q.value = 0.5; const song = context.createGain();
+  air.disconnect(); air.connect(tone); tone.connect(song); song.connect(splitS);
   desk = {
     context, out: preLimit,
+    dip(amount, seconds) { const now = context.currentTime, g = song.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); if (amount <= 0 || seconds <= 0) { g.linearRampToValueAtTime(1, now + 0.03); return; } g.linearRampToValueAtTime(1 - amount, now + 0.08); g.setValueAtTime(1 - amount, now + Math.max(0.1, seconds - 0.03)); g.linearRampToValueAtTime(1, now + Math.max(0.13, seconds)); },
     shut(amount, seconds) {
       const now = context.currentTime, f = tone.frequency;
       f.cancelScheduledValues(now); f.setValueAtTime(Math.max(200, f.value), now);
@@ -242,6 +243,16 @@ export function openDesk(): Desk | null {
   };
   return desk;
 }
+/** What is being listened in on, before the volume knob: a quiet room still makes a film with sound. */
+let tapped: AudioNode | null = null;
+export function tapSound(): { stream: MediaStream; close(): void } | null {
+  if (!chain || tapped) return null;
+  const { context, preLimit } = chain, held = context.createDynamicsCompressor(), to = context.createMediaStreamDestination();
+  held.threshold.value = -3; held.knee.value = 2; held.ratio.value = 20; held.attack.value = 0.002; held.release.value = 0.1;
+  preLimit.connect(held); held.connect(to); tapped = held;
+  return { stream: to.stream, close() { if (tapped !== held) return; tapped = null; preLimit.disconnect(held); held.disconnect(); for (const t of to.stream.getTracks()) t.stop(); } };
+}
+
 export function closeDesk(): void {
   if (!desk || !chain) return;
   desk = null;

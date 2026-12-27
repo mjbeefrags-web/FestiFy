@@ -14,13 +14,13 @@ export function cutStyle(a: CutAsk): CutStyle {
   if (a.section === "drop" && a.first) return "cut";
   if (a.section === "intro" || a.section === "break" || a.section === "outro") return "ghost";
   const r = roll(a.seed);
-  if (a.section === "verse") return r < 0.3 ? "ghost" : r < 0.42 && !a.gentle ? "smoke" : "cut";
+  if (a.section === "verse") return r < 0.3 ? "ghost" : r < 0.36 && !a.gentle ? "smoke" : "cut";
   if (a.gentle || a.section === "build") return "cut";
-  return r < 0.12 + a.energy * 0.12 ? "whip" : r > 0.88 ? "smoke" : "cut";
+  return r < 0.12 + a.energy * 0.12 ? "whip" : r > 0.915 ? "smoke" : "cut";
 }
 
 /** Seconds before the new shot is on air, and seconds until the join is over. */
-const TIMES: Record<CutStyle, [number, number]> = { cut: [0, 0], ghost: [0.001, 0.9], whip: [0.15, 0.45], smoke: [0.42, 1.25] };
+const TIMES: Record<CutStyle, [number, number]> = { cut: [0, 0], ghost: [0.001, 0.9], whip: [0.15, 0.45], smoke: [0.2, 0.55] };
 
 export interface Join<T> { /** What to look through now. */ shot: T; /** Keep this frame: it is the last of the old shot. */ keep: boolean; /** 0..1 how much of the old picture is left. */ ghost: number; /** 0..1 smoke across the lens. */ veil: number; /** 0..1 sideways blur. */ blur: number; /** Radians the camera is turned away from its shot. */ swing: number }
 

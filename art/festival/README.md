@@ -8,6 +8,7 @@ Everybody at the festival, every move they make and the stage they do it on. Mad
 - `festival-booth.blend`: the DJ's desk. Strong enough to stand on, because somebody does.
 - `festival-city.blend`: the blocks of flats round the giant, in pieces, so that he can break them, and the water tank he throws over everybody.
 - `festival-tree.blend`: the tree that grows through the stage at the end of the *Rodeo* story, from nothing to flowers.
+- `festival-props.blend`: everything in the chaos bag that isn't a person: the duck, the saucer and who is driving it, the moon, the whale, lanterns, bottles, beach balls, stars for sore heads and a wet floor sign (`props.py`).
 - `textures/` and `stars.py`: the figures. `apps/web/src/show/figures.ts` says who gets which one, with their colours, weather and moves.
 - `toy.py`, `toybox.py` and `textures/toys.py`: the two finest figures, the performer on *Rodeo* and the giant over the stage. Glossy, jointed toys with draped leather, studs, plaits and ink of our own. Each is about 75,000 triangles and three pictures (colour, bumps, gloss) baked from a mesh of over a million.
 
@@ -36,6 +37,8 @@ blender -b --factory-startup -P build.py -- desk
 blender -b --factory-startup -P build.py -- tree
 blender -b --factory-startup -P build.py -- city
 blender -b --factory-startup -P build.py -- hand
+blender -b --factory-startup -P build.py -- props
+blender -b --factory-startup -P build.py -- moves b.onetwo   # only these moves, everything else stays as it is
 blender -b --factory-startup -P build.py -- stars            # or name one: stars rodeo
 ```
 

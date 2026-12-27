@@ -75,7 +75,7 @@ export function loadBook(): Promise<void> {
 
 const editOf = (t: Playable): Edit | null => (t.id != null && useBook.getState().edits[t.id]) || null;
 /** The same recording always gets the same generated show, whichever list it was started from. */
-const metaOf = (t: Playable) => ({ key: t.id != null ? `lib-${t.id}` : t.src, title: t.title, artist: t.artist });
+const metaOf = (t: Playable) => ({ key: t.id != null ? `lib-${t.id}` : t.src, title: t.title, artist: t.artist, album: t.album });
 
 let known: { songs: unknown; slots: Map<number, number> } | null = null;
 /** Which moves are this song's own: from where it comes on its album. */
@@ -141,7 +141,7 @@ export function attachShow(fest: Festival): () => void {
   const on = async (t: Playable | null, arrived: boolean) => {
     const mine = ++token, before = playing;
     useLive.setState({ next: null });
-    if (t && t.key !== fresh) { fresh = t.key; newSong(seedOf(t.key)); } // before its show goes on: it forgets the last song
+    if (t && t.key !== fresh) { fresh = t.key; newSong(seedOf(t.key)); fest.length = t.duration ?? 0; } // before its show goes on: it forgets the last song
     if (!t) { fest.play(null); useLive.setState({ plan: null, runner: null, state: "idle" }); return; }
     const early = showIfReady(t);
     if (early) {

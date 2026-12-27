@@ -25,12 +25,12 @@ describe("the fight in the sky", () => {
     for (const { d } of blows) expect(["a.duck", "a.hit"]).toContain(d.hero); for (const { d } of f.filter((x) => x.d.giant === "g.reel")) expect(["a.swing", "a.shove"]).toContain(d.hero); expect(all().filter((x) => x.d.phase === "down").every((x) => x.d.hero === "a.trance" || x.d.hero === "a.gaze")).toBe(true);
     expect(new Set(f.map((x) => x.d.giant)).size).toBeGreaterThan(4); expect(f.some((x) => x.d.hero === null)).toBe(true);
   });
-  it("rages between rounds, and always stops afterwards to stare straight at you", () => {
+  it("rages between rounds, and never stops to stare: that happens once a song, and not here", () => {
     const long = duelPlan({ duration: 400, bpm: 120, sections: [{ start: 0, end: 208, label: "verse", energy: 0.4 }, { start: 208, end: 400, label: "drop", energy: 1 }], drops: [{ t: 16 }], show: { part: "middle", no: 7, of: 14 } as never }), bars = Array.from({ length: 190 }, (_, i) => duel(long, 17 + i * 2, 34 + i * 4).giant);
-    const runs = bars.filter((g, i) => g !== bars[i - 1]); for (const g of ["g.whip", "g.stare", "g.hurl", "g.breathe"]) expect(runs, g).toContain(g);
-    runs.forEach((g, i) => { if (g === "g.whip" && i + 1 < runs.length) expect(runs[i + 1]).toBe("g.stare"); });
+    const runs = bars.filter((g, i) => g !== bars[i - 1]); for (const g of ["g.whip", "g.hurl", "g.breathe"]) expect(runs, g).toContain(g);
+    expect(bars).not.toContain("g.stare"); expect(all(plan).map((x) => x.d.giant)).not.toContain("g.stare");
   });
-  it("starts his long moves at their beginning, and never cuts one short", () => { const p = duelPlan({ ...base, show: { part: "middle", no: 7, of: 14 } as never }); for (let bar_ = 0; bar_ < 60; bar_ += 2) { const at = (b: number) => duel(p, s.drops[0].t + 1 + (bar_ % 6) * 0.01, b).giant, g = at(bar_ * 4 + 0.1); if (["g.whip", "g.stare", "g.hurl", "g.breathe"].includes(g)) expect(at(bar_ * 4 + 7.9)).toBe(g); else expect(["g.whip", "g.stare", "g.hurl", "g.breathe"]).not.toContain(at(bar_ * 4 + 4.1)); } });
+  it("starts his long moves at their beginning, and never cuts one short", () => { const p = duelPlan({ ...base, show: { part: "middle", no: 7, of: 14 } as never }); for (let bar_ = 0; bar_ < 60; bar_ += 2) { const at = (b: number) => duel(p, s.drops[0].t + 1 + (bar_ % 6) * 0.01, b).giant, g = at(bar_ * 4 + 0.1); if (["g.whip", "g.hurl", "g.breathe"].includes(g)) expect(at(bar_ * 4 + 7.9)).toBe(g); else expect(["g.whip", "g.hurl", "g.breathe"]).not.toContain(at(bar_ * 4 + 4.1)); } });
   it("lands on the second beat of the bar, once", () => { const hits = all().filter((x) => x.d.phase === "fight").map((x, i) => ({ i, beat: Math.round(x.t / (bar / 4)), blow: x.d.blow })).filter((x) => x.blow); expect(hits.length).toBeGreaterThan(4); for (const h of hits) expect(h.beat % 4).toBe(2); });
   it("puts him in a trance before a single root shows, eyes first, then the clapping, then the tree", () => {
     const x = all(), first = (f: (d: ReturnType<typeof duel>) => boolean) => x.find((q) => f(q.d))!.t;

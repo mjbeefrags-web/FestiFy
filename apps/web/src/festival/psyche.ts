@@ -104,7 +104,7 @@ const FRAG = /* glsl */ `
     if (uTrails > 0.001) { vec2 d = (vUv - 0.5) * rot2(0.012) * (1.0 - 0.022 - uKick * 0.02); vec3 p = texture2D(tPrev, d + 0.5).rgb; if (!(p.r + p.g + p.b >= 0.0 && p.r + p.g + p.b < 60000.0)) p = vec3(0.0); p = mix(p, p.brg, 0.05); float lum = max(p.r, max(p.g, p.b)); p *= smoothstep(0.10, 0.55, lum) / (1.0 + max(0.0, lum - 0.8) * 0.8); col = max(col, p * (0.66 + 0.16 * uTrails) * smoothstep(0.0, 0.25, uTrails)); }  // only lights leave a trail, never faces
     if (going && open_ > 0.001) { vec2 q = gq * (1.0 + 0.05 * sin(uB * 0.4)); col = mix(col, uKind < 0.5 ? rich(inside(q, uAsp)) : uKind < 1.5 ? mandala(q) : uKind < 2.5 ? echo((vUv - 0.5) * vec2(uAsp, 1.0)) : rich(liquid(q)) * 1.15, open_); }
     if (going) col += (uDoor > 1.5 && uDoor < 2.5 ? mix(uA, vec3(0.6), 0.6) * 0.5 : uC * 0.7 + vec3(0.55, 0.5, 0.45)) * rim * 1.3;
-    if (uWorld > 0.001) col = mix(col, rich(inside(hq * (1.0 + 0.05 * sin(uB * 0.4)), uAsp)), uWorld);
+    if (uWorld > 0.001) { vec2 q = hq * (1.0 + 0.05 * sin(uB * 0.4)); col = mix(col, uKind < 0.5 ? rich(inside(q, uAsp)) : uKind < 1.5 ? mandala(q) : uKind < 2.5 ? echo((vUv - 0.5) * vec2(uAsp, 1.0)) : rich(liquid(q)) * 1.15, uWorld); }
     if (hole_ || burst) {
       float lg = log(hr), arm = 0.5 + 0.5 * sin(ha * 5.0 + lg * 7.0 + uT * 5.0), thin = pow(abs(0.5 + 0.5 * sin(ha * 13.0 + lg * 17.0 + uT * 9.0)), 6.0);
       vec3 oil = 0.5 + 0.5 * cos(6.28318 * (lg * 0.55 + uT * 0.28 + ha / 6.28318 + vec3(0.0, 0.33, 0.67))), dye = mix(mix(uA, uB2, arm), uC, thin); vec3 beyond = mix(dye, oil, 0.45) * (0.10 + 0.55 * arm * arm + 0.9 * thin) * smoothstep(0.0, 0.35, hr);   // what is left where the picture was
