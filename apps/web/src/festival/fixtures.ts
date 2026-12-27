@@ -1,7 +1,7 @@
 /** The physical festival: the stage (from Blender), lights, lasers, confetti, sky. */
 import * as THREE from "three";
 import { loadStage } from "./assets";
-import { NOISE } from "./glsl";
+import { IRIS, NOISE } from "./glsl";
 import type { SetId } from "./sets";
 
 export interface Palette { a: THREE.Color; b: THREE.Color; c: THREE.Color }
@@ -25,7 +25,7 @@ const STAGE_VERT = /* glsl */ `
 const STAGE_FRAG = /* glsl */ `
   uniform float uBass, uKick, uLevel, uT, uB, uBlow, uDust, uHeat, uFlood, uStrobe, uMap, uLava, uAwake; uniform sampler2D uNow; uniform vec3 uA, uB2, uC, uFog; uniform float uFogDensity;
   varying vec3 vN; varying vec3 vW; varying vec3 vL; varying float vMat; varying float vAo;
-  ${NOISE}
+  ${NOISE} ${IRIS}
   void main() {
     float mat = floor(vMat + 0.5); if (mat == 14.0 && uDust < 0.5) discard;
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.0) n = -n;
@@ -57,6 +57,7 @@ const STAGE_FRAG = /* glsl */ `
     }
     if (mat == 16.0 || mat == 17.0) c += (mix(uA, vec3(1.0, 0.07, 0.03), 0.6) * pow(max(0.0, dot(n, normalize(vec3(0.0, -0.75, 0.6)))), 1.6) * 2.2 + uC * edge * 1.2) * (base + 0.012) * (1.2 + uKick) * 3.4 * uAwake * uLevel;   // lit from underneath
     if (mat == 18.0) c = mix(vec3(1.0, 0.05, 0.015), vec3(1.0, 0.34, 0.10), pow(max(0.0, dot(n, v)), 6.0)) * uAwake * (0.9 + uKick * 1.5) * max(0.1, uLevel) + 0.004;
+    if (mat == 18.0 && abs(abs(vL.x) - 2.24) < 1.3 && abs(vL.y - 12.65) < 1.4) { bool man = vL.x < 0.0; vec2 p = (vL.xy - (man ? vec2(-2.24, 12.62) : vec2(2.24, 12.68))) / (man ? 0.98 : 0.86); c = iris(p, man ? 1.0 : 2.0, 0.28, uB, uKick) * (1.3 + uKick) * uAwake * max(0.35, uLevel) + 0.004; }   // the two that look out of the black hole
     if (mat == 19.0) c = vec3(1.0, 0.60, 0.13) * (0.22 + uKick * 0.75) * max(0.08, uLevel);
     if (mat == 20.0) {                                      // the rings: light runs in through the tunnel
       float k = floor((-9.2 - vL.z) / 2.6 + 0.5), wave = pow(abs(1.0 - fract(uB * 0.5 - k / 7.0)), 5.0);
@@ -65,6 +66,12 @@ const STAGE_FRAG = /* glsl */ `
     c += vec3(1.0, 0.42, 0.12) * uHeat * open * max(0.0, dot(n, normalize(vec3(0.0, 0.3, 1.0)))) * (base * 6.0 + 0.012) + vec3(0.8, 0.85, 1.0) * uStrobe * base * 2.0 * open;
     float d = length(cameraPosition - vW), f = 1.0 - exp(-d * d * uFogDensity * uFogDensity); gl_FragColor = vec4(mix(c, uFog, f), 1.0);
   }`;
+
+/** Where the two eyes in the mountain are just now, from how far he has come out. The same sums as STAGE_VERT. */
+export function mountainEyes(t: number, rise: number, kick: number): { a: THREE.Vector3; b: THREE.Vector3; r: number } {
+  const w = Math.sin(t * 0.31) * 0.13, s = Math.sin(w), c = Math.cos(w), at = (x: number, y: number, z: number) => { const q = z + 17.6; return new THREE.Vector3(c * x + s * q, y - (1 - rise) * 27 - kick * 0.12, -s * x + c * q - 17.6); };
+  return { a: at(-2.24, 12.62, -11.75), b: at(2.24, 12.68, -11.3), r: 1.0 };
+}
 
 export interface StageBuild {
   group: THREE.Group; trussY: number; deckY: number; lipZ: number; width: number;

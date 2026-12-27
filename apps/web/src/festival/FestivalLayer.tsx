@@ -7,7 +7,8 @@ import { Aura } from "../components/Aura";
 import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
 import type { Ride } from "./festival";
-import { reduced, resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
+import { isPhone, reduced, resolveQuality, setActiveFestival, useFestival, webglAvailable } from "./prefs";
+import { frameGap } from "./sharpness";
 import type { ShowState } from "./types";
 
 const canWebGL = typeof document !== "undefined" && webglAvailable();
@@ -104,10 +105,11 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
       addEventListener("resize", onResize);
 
       let last = performance.now();
+      const gap = frameGap(isPhone);
       const frame = (now: number) => {
         raf = requestAnimationFrame(frame);
         if (document.hidden) { last = now; return; }
-        if (now - last < 1000 / 120 - 2) return;
+        if (now - last < gap) return;
         const dt = Math.min(0.1, (now - last) / 1000);
         last = now;
         const state = source.update(dt);

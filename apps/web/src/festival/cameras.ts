@@ -107,6 +107,12 @@ export function duelShot(d: Duel, beat: number, hero: { x: number; y: number; z:
   return v("over his shoulder", [hero.x + 1.7 * side, hero.y + 1.5, hero.z + 4.3], [0, 15, -28], 74, 0.05, -0.05 * side);
 }
 
+/** Straight into somebody's eyes, and closer: `u` 0..1. The same picture whoever it is, a person or a mountain. */
+export function stareShot(a: V3, b: V3, u: number, gentle: boolean): View & { id: string } {
+  const mid: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], dx = b[0] - a[0], dz = b[2] - a[2], apart = Math.hypot(dx, dz) || 0.1, nx = -dz / apart, nz = dx / apart, far = Math.max(1.15, Math.min(20, apart * 6)), high = apart / (0.22 + 0.33 * (gentle ? 0.5 : ease(u)));
+  return { id: "into his eyes", pos: [mid[0] + nx * far, mid[1] - apart * 0.35, mid[2] + nz * far], look: mid, fov: Math.min(50, (Math.atan(high / 2 / far) * 360) / Math.PI), roll: 0, shake: gentle ? 0 : Math.min(0.012, apart * 0.02), fish: 0, among: false };
+}
+
 /** Things worth dropping the running order for. */
 export interface Moment { /** What the performer has stopped to do. */ acting: string | null; /** Seconds into a stage invasion, or -1. */ invasion: number; /** Somebody on their way off the stage, and how many seconds in. */ leap: { who: Leap; t: number } | null; /** The performer is on the floor with everybody, and for how long. */ pitted?: { x: number; z: number; t: number } | null; /** The performer is: how, which side, how many seconds in. */ plunge: { way: JumpId; side: number; t: number } | null; hero: { x: number; y: number; z: number; face: number }; /** Somebody going over the top of the crowd, and how many seconds in. */ surf?: { x: number; y: number; z: number; t: number } | null; gentle: boolean }
 

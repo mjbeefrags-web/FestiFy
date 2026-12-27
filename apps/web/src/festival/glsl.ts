@@ -14,6 +14,24 @@ export const NOISE = /* glsl */ `
   float fbm3(vec3 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * n3(p); p = p * 2.02 + 3.7; a *= 0.5; } return v; }
 `;
 
+/**
+ * The two eyes, drawn for Festi: a red one with five hooked blades that turn a notch on every beat, and a violet one of rings with
+ * beads going round them. `p`: 1 is the edge. `kind`: 0 the gold one they both come out of, 1 red, 2 violet; below 0 on the way from gold to violet.
+ */
+export const IRIS = /* glsl */ `
+  vec3 iris(vec2 p, float kind, float hole, float beat, float kick) {
+    float r = length(p), a = atan(p.y, p.x), n = floor(beat), f = 1.0 - pow(abs(1.0 - (beat - n)), 3.0), notch = n + f, fibre = 0.5 + 0.5 * sin(a * 46.0 + sin(r * 11.0 + a * 5.0) * 2.0), fine = 0.5 + 0.5 * sin(a * 113.0 + r * 9.0);
+    vec3 gold = mix(vec3(0.55, 0.20, 0.02), vec3(1.0, 0.74, 0.28), (0.35 + 0.65 * fibre) * smoothstep(1.0, 0.35, r)) + vec3(1.0, 0.85, 0.5) * exp(-pow(abs((r - 0.42) / 0.05), 2.0)) * 0.8;
+    float slice = 6.28318 / 5.0, turn = a + notch * slice * 0.25 + (1.0 - r) * 2.1, s = abs(mod(turn, slice) - slice * 0.5) / (slice * 0.5), blade = smoothstep(0.05, -0.05, s - 0.86 * smoothstep(0.90, 0.34, r)) * smoothstep(0.93, 0.86, r);
+    vec3 red = mix(vec3(0.62, 0.0, 0.01), vec3(1.0, 0.07, 0.03), 0.4 * fibre + 0.6 * smoothstep(0.95, 0.3, r)); red = mix(red, vec3(0.012, 0.0, 0.004), blade); red += vec3(1.0, 0.16, 0.06) * exp(-pow(abs((r - 0.90) / 0.025), 2.0)) * (0.5 + kick);
+    vec3 violet = mix(vec3(0.42, 0.31, 0.74), vec3(0.80, 0.72, 1.0), 0.35 * fine + 0.65 * smoothstep(1.0, 0.2, r)); float lines = 0.0, beads = 0.0;
+    for (int i = 0; i < 3; i++) { float R = 0.40 + 0.23 * float(i), way = i == 1 ? -1.0 : 1.0; lines += exp(-pow(abs((r - R) / 0.020), 2.0)); float part = 6.28318 / 3.0, w = mod(a + way * notch * part * 0.25 + float(i) * 1.05, part) - part * 0.5; beads += smoothstep(0.075, 0.050, length(vec2(w * r, r - R))); }
+    violet = mix(violet, vec3(0.05, 0.02, 0.12), min(1.0, lines + beads)); violet += vec3(0.65, 0.45, 1.0) * exp(-pow(abs((r - 0.52) / 0.10), 2.0)) * kick * 0.5;
+    vec3 c = kind < 0.0 ? mix(gold, violet, -kind) : kind < 1.0 ? mix(gold, red, kind) : mix(red, violet, kind - 1.0); float dark = hole * (1.0 + 0.22 * kick);
+    c *= smoothstep(1.0, 0.93, r) * smoothstep(dark, dark + 0.05, r); return c;
+  }
+`;
+
 /** Needs NOISE. Coordinates are in units of the hole's own radius. */
 export const SPACE = /* glsl */ `
   // rgb: glowing gas. a: how much of what is behind survives.

@@ -15,7 +15,7 @@ import { surfer, surfFor } from "./surfers";
 import { BRINK, jumpAt, jumpers, JUMPS, type JumpId, jumpFor, landsAt, type Leap, plunge, plungeFor, plungeLands, PIT_FROM, pitRun, pitRunFor } from "./jumps";
 import { beside, CREWS, stepAside, way } from "./roam";
 import type { Palette } from "./fixtures";
-import { NOISE } from "./glsl";
+import { IRIS, NOISE } from "./glsl";
 import { bodyOf, CLOTH, fit, poseTexture, SKIN } from "./people";
 import { LANDS } from "./marks";
 
@@ -80,7 +80,7 @@ const VERT = /* glsl */ `
 const FRAG = /* glsl */ `
   uniform float uT, uKick, uLevel, uFlood, uHeat, uStrobe, uSolo, uNova; uniform vec3 uA, uB, uC;
   varying vec3 vN; varying vec3 vW; varying vec3 vL; flat varying float vMat; varying float vAo; flat varying float vWho; flat varying float vRole;
-  ${NOISE}
+  ${NOISE} ${IRIS}
   ${CLOTH}
   #ifdef STAR
   varying vec3 vR; uniform sampler2D uArt; uniform vec3 uDye[27]; uniform float uEyes, uPour, uSink;
@@ -98,7 +98,9 @@ const FRAG = /* glsl */ `
   }
   #endif
   #ifdef SCULPT
-  varying vec2 vSheet; varying mat3 vTurn; flat varying float vFlag; uniform sampler2D uSheet, uBumps, uShine; uniform vec4 uEye;
+  varying vec2 vSheet; varying mat3 vTurn; flat varying float vFlag; uniform sampler2D uSheet, uBumps, uShine; uniform vec4 uEye; uniform float uWatch, uFelt;
+  /* his eyes when he is watching: the red one and the violet one, on the ball itself, so the lids still close over them */
+  vec3 watching(vec3 was) { vec2 p = (vL.xy - vec2(sign(vL.x) * uEye.x, uEye.y)) / (uEye.w * 0.66); float r = length(p), k = vL.x < 0.0 ? 1.0 : 2.0; vec3 c = mix(was * 0.25 + (k < 1.5 ? vec3(0.10, 0.004, 0.0) : vec3(0.03, 0.015, 0.09)) * smoothstep(1.9, 0.9, r), iris(p, k, 0.28, uFelt, uKick) * (k < 1.5 ? 1.5 : 0.75) * (1.0 + uKick * 0.6), smoothstep(1.03, 0.97, r)); return mix(was, c, uWatch); }
   /* what one lamp does to a glossy thing: the colour it lights up, the shine on the paint, and the shine on the lacquer over it */
   vec3 lit(vec3 L, vec3 lamp, vec3 n, vec3 soft, vec3 v, vec3 base, float rough, float metal, float coat) {
     vec3 h = normalize(L + v); float nl = max(0.0, dot(n, L)), nh = max(0.0, dot(n, h)), a = max(0.03, rough * rough), a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0;
@@ -123,15 +125,15 @@ const FRAG = /* glsl */ `
         dusk = 0.35 + 0.65 * there; burn = 1.0 - there; vec3 cold = mix(uB, vec3(0.10, 0.28, 1.0), 0.80), warm = mix(uA, vec3(1.0, 0.34, 0.10), 0.55), moon = vec3(0.45, 0.62, 1.0); base *= eyes ? 1.0 : 0.62;
         c = lit(normalize(vec3(-0.35, 0.60, 0.72)), moon * 1.05, n, soft, v, base, rough, metal, coat * 0.45) + lit(normalize(vec3(-0.93, 0.30, -0.22)), cold * 7.5, n, soft, v, base, rough, metal, coat) + lit(normalize(vec3(0.95, 0.15, -0.28)), warm * 3.6, n, soft, v, base, rough, metal, coat * 0.8) + lit(normalize(vec3(0.10, 0.88, -0.45)), cold * 4.0, n, soft, v, base, rough, metal, coat) + base * vec3(0.10, 0.13, 0.24);
         float graze = pow(max(0.0, 1.0 - dot(n, v)), 4.0); c = c * open + mirrored(reflect(-v, n), rough, moon * 0.22, cold * 1.1, warm * 0.55, moon * 0.30) * (0.045 + 0.955 * graze) * (0.35 + coat) * open; c *= 1.0 + uKick * 0.30;
-        c /= 1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.42) * 1.5; c = c * dusk + warm * burn * 0.30; if (eyes) c = base * (1.25 + uKick * 0.5) * dusk; gl_FragColor = vec4(c * max(uLevel, 0.6), 1.0); return;
+        c /= 1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.42) * 1.5; c = c * dusk + warm * burn * 0.30; if (eyes) c = watching(base * (1.25 + uKick * 0.5)) * dusk; gl_FragColor = vec4(c * max(uLevel, 0.6), 1.0); return;
       }
       float day = 1.0 - uFlood * 0.85, alone = 1.0 - uSolo * 0.7, kick = 0.75 + uKick * 0.6;
       c = lit(normalize(vec3(0.25, 0.70, 0.80)), k * 3.1 * day * mix(1.0, 1.35, uSolo), n, soft, v, base, rough, metal, coat) + lit(normalize(vec3(-0.90, 0.30, -0.05)), a * 6.5 * alone * kick, n, soft, v, base, rough, metal, coat) + lit(normalize(vec3(0.90, 0.30, -0.05)), b * 6.5 * alone * kick, n, soft, v, base, rough, metal, coat) + lit(normalize(vec3(0.0, 0.75, -0.75)), mix(uC, vec3(1.0), 0.4) * (3.0 + uFlood * 6.0) * kick, n, soft, v, base, rough, metal, coat) + base * 0.30;
       c = c * open + mirrored(reflect(-v, n), rough, k * 0.8 * day, a * 1.6 * alone * kick, b * 1.6 * alone * kick, mix(uC, vec3(1.0), 0.4) * 0.8) * mix(vec3(0.045 + 0.955 * pow(max(0.0, 1.0 - dot(n, v)), 4.5)), base, metal) * (0.30 + coat + metal) * open;
       float back = pow(max(0.0, 1.0 - dot(n, v)), 2.6); c += (mix(a, b, 0.5 + 0.5 * n.x) * back * uFlood * 0.6 + vec3(1.0, 0.42, 0.12) * (back * 0.7 + 0.10 * max(0.0, 0.5 - n.y)) * uHeat * 0.5 + vec3(0.8, 0.85, 1.0) * (base + back * 0.4) * uStrobe * 0.7 + vec3(0.55, 0.2, 1.0) * max(0.0, n.y) * uNova * 0.5) * shade;
       c /= 1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.55) * 1.1; vec3 off = (vL - vec3(sign(vL.x) * uEye.x, uEye.y, uEye.z)) / 0.016;
-      if (eyes) c = mix(c, vec3(1.0, 0.94, 0.80) * (1.5 + uKick * 0.8), uEyes * 0.92); c += vec3(1.0, 0.72, 0.32) * exp(-dot(off, off) * 0.12) * uEyes * 0.35 * step(0.0, vL.z) + mix(uC, vec3(1.0, 0.8, 0.5), 0.5) * back * uPour * 2.2;
-      gl_FragColor = vec4(c * uLevel, 1.0); return;
+      if (eyes) c = mix(c, vec3(1.0, 0.94, 0.80) * (1.5 + uKick * 0.8), uEyes * 0.92 * (1.0 - uWatch)); if (eyes) c = watching(c); c += vec3(1.0, 0.72, 0.32) * exp(-dot(off, off) * 0.12) * uEyes * 0.35 * step(0.0, vL.z) + mix(uC, vec3(1.0, 0.8, 0.5), 0.5) * back * uPour * 2.2;
+      gl_FragColor = vec4(c * (eyes ? max(uLevel, 0.8 * uWatch) : uLevel), 1.0); return;   // the lights can go out; his eyes don't
     }
     #endif
     vec3 n = normalize(vN), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.0) n = -n;
@@ -221,7 +223,7 @@ class Actor {
 interface Troupe { kind: string; mesh: THREE.Mesh<THREE.InstancedBufferGeometry>; at: THREE.InstancedBufferAttribute; body: THREE.InstancedBufferAttribute; move: THREE.InstancedBufferAttribute }
 interface Act { move: string; until: number; x: number; z: number; face: number; from: number }
 /** What the one over the stage is doing, when they are in a fight. */
-export interface Fight { hero?: string | null; up: number; giant: string; eyes: number; pour: number; down: number }
+export interface Fight { /** The beat the big one's move counts from. */ late?: number; hero?: string | null; up: number; giant: string; eyes: number; pour: number; down: number }
 interface Partner { a: Actor; x: number; z: number; face: number }
 /** Twenty for the stage, three over the top of the crowd, three jumping. */
 const INVADERS = 20, SURFERS = 5, LEAPERS = 3, GUESTS = INVADERS + SURFERS + LEAPERS;
@@ -248,6 +250,7 @@ export class Company {
   private down = -1; private billed: FigureId[] = []; private stars = new Map<string, THREE.ShaderMaterial>(); private queue: { move: string; beats: number; x: number; z: number; face: number }[] = [];
   /** The fight over the stage, or null. */ fight: Fight | null = null;
   /** 0..1 light in his eyes because he is tripping. */ daze = 0;
+  /** 0..1 his eyes are the ones out of the black hole. The big one always has them. */ watch = 0; private felt = { value: 0 };
   /** 0..1 how much of the tree is up: the dancers go round it. */ tree = 0;
   private sway = new THREE.Vector3(); private swing = new THREE.Vector3(); private headWas: THREE.Vector3 | null = null; /** What pulls on the giant's hair. */ private heavy = new THREE.Vector3();
 
@@ -283,7 +286,7 @@ export class Company {
     this.billed = [...ids]; this.maestro = dj; this.dj.kind = dj ?? "dancer2"; this.star.kind = ids[0] ?? "artist"; this.partners.forEach((q, i) => { q.a.kind = ids[i + 1] ?? "artist"; }); this.colossus.kind = ids[0] === "rodeo" ? "mind" : ids[0] ?? "artist";
     if (!this.people) return;
     for (const id of new Set<string>([...ids, ...(dj ? [dj] : []), ...(ids[0] === "rodeo" ? ["mind"] : [])])) if (!this.stars.has(id)) {
-      const mat = new THREE.ShaderMaterial({ defines: isToy(id as StarId) ? { STAR: 1, SCULPT: 1 } : { STAR: 1 }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...this.mat.uniforms, uArt: { value: null }, uDye: { value: [] }, uSway: { value: id === "mind" ? this.heavy : this.sway }, uEyes: { value: 0 }, uPour: { value: 0 }, uSink: { value: -99 }, uSheet: { value: null }, uBumps: { value: null }, uShine: { value: null }, uEye: { value: new THREE.Vector4() }, uFly: { value: 0 }, uSpin: { value: 0 } } }); this.stars.set(id, mat);
+      const mat = new THREE.ShaderMaterial({ defines: isToy(id as StarId) ? { STAR: 1, SCULPT: 1 } : { STAR: 1 }, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, uniforms: { ...this.mat.uniforms, uArt: { value: null }, uDye: { value: [] }, uSway: { value: id === "mind" ? this.heavy : this.sway }, uEyes: { value: 0 }, uPour: { value: 0 }, uSink: { value: -99 }, uSheet: { value: null }, uBumps: { value: null }, uShine: { value: null }, uEye: { value: new THREE.Vector4() }, uFly: { value: 0 }, uSpin: { value: 0 }, uWatch: { value: id === "mind" ? 1 : 0 }, uFelt: this.felt } }); this.stars.set(id, mat);
       const who = id as StarId, sheets = sheetsOf(who), load = new THREE.TextureLoader(), pictures = sheets ? [sheets.colour, sheets.normal, sheets.gloss] : [drawingOf(who)];
       void Promise.all([loadStar(who), ...pictures.map((u) => load.loadAsync(u))]).then(([s, ...art]) => {
         const maps = art as THREE.Texture[]; if (this.gone) { maps.forEach((t) => t.dispose()); return; } maps[0].colorSpace = THREE.SRGBColorSpace; maps.forEach((t) => { t.anisotropy = sheets ? 8 : 4; });
@@ -340,6 +343,11 @@ export class Company {
   ember(): THREE.Vector3 | null { return this.people ? this.star.point(this.people, this.beat, "hand.R", [-0.719, 0.889, 0.065]) : null; }
   /** A point of the giant, as big as he is just now: a hand, a foot, his mouth. */
   colossal_(bone: string, rest: [number, number, number]): THREE.Vector3 | null { return this.people && this.colossus.size > 0 ? this.colossus.point(this.people, this.beat, bone, rest) : null; }
+  /** The two eyes of whoever is staring: his own right one first, and how big they are. null: somebody without a face that fine. */
+  eyes(giant: boolean): { a: THREE.Vector3; b: THREE.Vector3; r: number } | null {
+    const who = giant ? this.colossus : this.star, m = this.stars.get(who.kind); if (!this.people || who.size <= 0 || !m?.defines.SCULPT) return null; const e = m.uniforms.uEye.value as THREE.Vector4; if (!e.w) return null;
+    const at = (s: number) => who.point(this.people!, this.beat, "head", [s * e.x, e.y, e.z + e.w * 0.8]); return { a: at(-1), b: at(1), r: e.w * who.size };
+  }
   mouth(): THREE.Vector3 | null { return this.people ? this.star.point(this.people, this.beat, "head", [0, 1.62, 0.13]) : null; }
 
   update(o: { dt: number; beat: number; beats: number; kick: number; vocal: number; move: MoveId; /** Rage and euphoria at once: what the other two crews do. */ split: { hard: MoveId; soft: MoveId } | null; heroMove: string; /** Which way they face while they do it. null: out at everybody. */ heroFace?: number | null; /** What the others whose song it is are doing. */ partnerMove?: string; /** It is the loud part: whoever is on the desk lets go of it now and then. */ loud?: boolean; together?: boolean; heroAt: { x: number; z: number }; /** Metres a second they cover the stage at. */ pace: number; /** Up on the platform with nothing under them. */ fly: boolean; level: number; flood: number; heat: number; strobe: number; solo: number; nova: number; snap: boolean }): void {
@@ -371,11 +379,11 @@ export class Company {
     const up = this.giant * this.giant * (3 - 2 * this.giant), G = this.colossus;
     const F = this.fight, big = this.stars.get("mind"), pour = F ? F.pour : 0;
     if (F) { const r = F.up * F.up * (3 - 2 * F.up); const q = F.down, one = q >= 1 ? 1 - F.up : 0, land = deckAt(LANDS.z), away = Math.sin(Math.PI * q);
-      G.play(F.giant); G.x = (LANDS.x + (h.x - LANDS.x) * one) * q; G.z = -34 + 34 * q + (LANDS.z + (h.z - LANDS.z) * one) * q; G.y = (-52 + r * 44) * (1 - q) + land * q + away * 5; G.face = q >= 1 ? Math.sin(beat * 0.2) * 0.35 : 0; // shrinks as he falls: twice as small takes as long at any size
+      G.play(F.giant, F.late ?? 0); G.x = (LANDS.x + (h.x - LANDS.x) * one) * q; G.z = -34 + 34 * q + (LANDS.z + (h.z - LANDS.z) * one) * q; G.y = (-52 + r * 44) * (1 - q) + land * q + away * 5; G.face = q >= 1 ? Math.sin(beat * 0.2) * 0.35 : 0; // shrinks as he falls: twice as small takes as long at any size
       G.size = this.colossal && F.up > 0.01 ? 24 * Math.pow(SIZE / 24, q) : 0; G.step(dt, o.snap); G.hold = q >= 1 && F.pour <= 0 ? 7 : -1; }
     else { G.play(walking ? "a.spread" : s.clip); G.x = 0; G.y = -36 + up * 34; G.z = -29; G.face = h.face * 0.4; G.size = this.colossal && this.giant > 0.01 ? 17.5 : 0; G.step(dt, o.snap); G.hold = s.hold; }
     if (big) { big.uniforms.uSink.value = F ? 5 - F.down * 104 : -99; big.uniforms.uPour.value = F && F.down >= 1 ? 1 - F.up : 0; }
-    const own = this.stars.get(this.star.kind); if (own) { own.uniforms.uEyes.value = Math.max(F?.eyes ?? 0, this.daze); own.uniforms.uPour.value = pour; this.shaken(own, this.star.clip === "a.whip", beat, dt); }
+    const own = this.stars.get(this.star.kind); this.felt.value = beat; if (own) { if (own !== big) own.uniforms.uWatch.value = this.watch; own.uniforms.uEyes.value = Math.max(F?.eyes ?? 0, this.daze); own.uniforms.uPour.value = pour; this.shaken(own, this.star.clip === "a.whip", beat, dt); }
     if (big) this.shaken(big, G.clip === "g.whip", beat, dt);
 
     // --- whoever else is on this song

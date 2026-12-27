@@ -154,6 +154,15 @@ describe("a long run of verses", () => {
   });
 });
 
+describe("somebody who stares out of it", () => {
+  const his = (artist: string) => { const p = compileShow({ ...meta, artist }, song(), T, { act: 2, night: 0 }); return { p, holes: p.cues.filter((c) => c.kind === "blackhole") }; };
+  it("gets it before every drop that has a build, with time to stare, and it still ends on the beat", () => {
+    const { p, holes } = his("Travis Scott"), built = p.drops.filter((d) => p.sections.some((s) => s.label === "build" && Math.abs(s.end - d.t) < 1)), bar = 240 / p.bpm;
+    expect(holes.length).toBe(built.length); expect(holes.length).toBeGreaterThanOrEqual(his("Someone").holes.length);
+    for (const h of holes) { expect(h.dur).toBeGreaterThan(bar * 2 - 0.01); expect(h.dur).toBeLessThan(9.01); expect(p.drops.some((d) => Math.abs(d.t - h.t - h.dur) < 0.05)).toBe(true); }
+  });
+});
+
 describe("rage and euphoria in one song", () => {
   const moods = (p: ReturnType<typeof plan>) => on(p, "mood");
   const long = song({ parts: [["intro", 4, 0.2], ["verse", 8, 0.6], ["build", 8, 0.4], ["drop", 24, 0.95], ["break", 8, 0.2], ["build", 8, 0.4], ["drop", 16, 1], ["outro", 4, 0.1]] });

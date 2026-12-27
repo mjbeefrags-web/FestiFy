@@ -299,9 +299,10 @@ export function compileShow(song: Song, script: ShowScript, t: Treatment, o: Com
   cameras(sections, drops, t, energy, o.night, song.key, { barAt, timeOf, barLen, duration, rises: [...rises, ...drops.filter((d) => d.concept === "ascension").map((d) => d.t)], soft }, add);
   // the last two bars before every other drop, and before the biggest: a black hole takes everything, and lets go on the beat
   const most = drops.reduce<(typeof drops)[number] | null>((x, d) => { const I = (q: typeof d) => sections.find((s) => Math.abs(s.start - q.t) < barLen * 0.6)?.intensity ?? 0; return !x || I(d) >= I(x) ? d : x; }, null);
+  const theirs = weave; // he stops and stares out of it: every time, and with long enough to stare back
   drops.forEach((d, i) => {
-    const run = sections.find((s) => s.label === "build" && Math.abs(s.end - d.t) < barLen * 0.6); if (!run || (i % 2 === 0 && d !== most)) return;
-    const len = Math.min(run.end - run.start, Math.max(2, Math.ceil(3 / barLen)) * barLen); add("wild", d.t - len, len, "blackhole", 1, "A black hole opens over the stage, swallows the lights, the crowd and the sky, and lets go on the drop.");
+    const run = sections.find((s) => s.label === "build" && Math.abs(s.end - d.t) < barLen * 0.6); if (!run || (i % 2 === 0 && d !== most && !theirs)) return;
+    const len = Math.min(run.end - run.start, Math.max(theirs && barLen * 4 < 9 ? 4 : 2, Math.ceil(3 / barLen)) * barLen); add("wild", d.t - len, len, "blackhole", 1, "A black hole opens over the stage, swallows the lights, the crowd and the sky, and lets go on the drop.");
   });
   surprises(sections, o.night, song.key, { barAt, timeOf }, add);
   const dive = goesIn(sections, cues, steps, { barAt, timeOf }, energy, show?.part === "close", o.slot ?? hash(song.key));

@@ -11,7 +11,7 @@ export interface DuelSong { duration: number; bpm: number; sections: readonly Pi
 export interface DuelPlan { song: DuelSong; beat: number; /** When the first blow falls, and when they become one (null: not tonight, not yet). */ fight: number; merge: number | null; /** For how many beats the big one has the microphone. */ rap: number; /** 0..1 how near the big one comes. */ near: number }
 export interface Duel {
   phase: Phase;
-  /** 0..1 how far the big one has risen; what it is doing. */ up: number; giant: string;
+  /** 0..1 how far the big one has risen; what it is doing. */ up: number; giant: string; /** The beat that counts from, if not the first. */ late?: number;
   /** What he does on stage. null: he performs. */ hero: string | null;
   /** This is the beat a blow lands on, and who threw it. */ blow: "giant" | "hero" | null;
   /** 0..1 light in his eyes, the tree, and the big one pouring into him. */ eyes: number; tree: number; pour: number;
