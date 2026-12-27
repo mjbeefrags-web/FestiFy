@@ -42,7 +42,11 @@ runs:
         cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Festi.apk"
     - name: Check the signature
       shell: bash
+      env:
+        KEYSTORE: ${{ inputs.keystore }}
       run: |
         tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-        "$tools/apksigner" verify --print-certs Festi.apk
+        "$tools/apksigner" verify --print-certs Festi.apk | tee certs.txt
+        # With the permanent key, the app must really carry it. Any other key would strand everybody who has Festi.
+        if [ -n "$KEYSTORE" ]; then grep -qi "$(cat apps/android/signing-key.sha256)" certs.txt; fi
         "$tools/aapt2" dump badging Festi.apk | head -5

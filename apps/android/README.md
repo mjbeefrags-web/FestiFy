@@ -29,3 +29,6 @@ java -cp build/test StationAddressTest
 Android only updates an app when the new version is signed with the same key. Releases use the key in the repository
 secrets `ANDROID_KEYSTORE` (base64) and `ANDROID_KEYSTORE_PASSWORD`, alias `festi`. Without them the build signs with a
 one-off key: it installs, but the next version asks people to uninstall first.
+
+The permanent key exists since 3.5.1. `signing-key.sha256` is its public fingerprint, and a release that isn't signed with
+it fails. The key itself is in the owner's `data/keys/`, which is never committed.

@@ -181,9 +181,10 @@ Two things to know:
 
 - **Phones follow your computer.** The web app comes from your station, so the phone shows its button after your PC app
   has updated.
-- **The Android app itself rarely needs an update**, because it is only the window. When it does, today you have to
-  remove the old one and install the new one. Android only replaces an app when both were signed with the same key, and
-  Festi doesn't have a permanent key yet. That's a one-time job.
+- **The Android app itself rarely needs an update**, because it is only the window. When it does, download it again from
+  the website and it installs over the old one. That works from 3.5.1 on, because Android only replaces an app when both
+  were signed with the same key, and 3.5.1 is the first with the permanent one. If you have an older one, remove it once,
+  install the new one and connect it again. Your music is on the computer, so it isn't lost.
 
 The button is always part of the version people **already have**. The web app's "Update now" arrived in 3.5.0, so it
 shows from the first version after that.
@@ -246,7 +247,10 @@ Updating never touches your music. The library is in a different folder from the
 The old name, ChillStation, is still used for folders and settings on purpose. Changing those would make existing
 installs lose their library.
 
-**Never sent to GitHub:** your music, your library, passwords, and anything in `data/` and `media/`.
+**Never sent to GitHub's public code:** your music, your library, passwords, and anything in `data/` and `media/`.
+
+**Keep a copy of `data/keys/`.** That's the permanent key for the Android app. GitHub has it in a private store for its
+builds and never shows it again, so if that folder is lost, the key can't be read back.
 
 ## 12. Words you'll meet
 
