@@ -1,8 +1,9 @@
 name: CI
 on:
   push:
-    branches: [main, chillstation-rebuild, festi-v2]
+    branches: [main, festi-v2]
   pull_request:
+  workflow_call: # release.yml runs these before anything is published
 
 permissions:
   contents: read
