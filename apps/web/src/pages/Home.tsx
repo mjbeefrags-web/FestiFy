@@ -6,6 +6,7 @@ import { Carousel } from "../components/Carousel";
 import { Icon } from "../components/Icon";
 import { MixCard, StationCard } from "../components/MixCard";
 import { QuickPicks } from "../components/QuickPicks";
+import { DreamCard } from "../components/DreamCard";
 import { Tonight } from "../components/Tonight";
 import { AlbumCard, LikedCard, PlaylistCard, Tiles, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
@@ -47,6 +48,7 @@ export function HomePage() {
 
       {!nothing && <QuickPicks data={data} />}
       {!nothing && <Tonight />}
+      <DreamCard />
 
       {forYou.length > 0 && (
         <section className="shelf">

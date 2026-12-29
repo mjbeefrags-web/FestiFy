@@ -39,3 +39,6 @@ dist/
 .claude/
 /shots/
 .freebuff/
+
+# Blender backups
+*.blend1

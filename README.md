@@ -43,6 +43,10 @@ Use PostgreSQL instead of the built-in SQLite with `docker compose --profile pos
   machine, so the show knows every beat and when the drop is coming. "Run it back" takes a drop again from just before
   it, on the beat. The stage, the performer, the dancers and the crowd were modelled and animated in Blender, and the
   [files are here](art/festival). Photosafe is on by default and limits strobes to three flashes a second.
+- **Dreams.** Walk into an album. The first one is Rodeo: press its cover and you fall into it. Each of the sixteen songs
+  is its own dark world with a route that never repeats, and the lyrics stand in the scene and move the picture as they
+  are sung. You need the songs in your library. Everything in it was modelled in Blender, and the [files are
+  here](art/dream). [How it works](docs/dream/ARCHITECTURE.md).
 - **A show for every song.** Each song gets its own lights, screens, sky, cameras and big moments, timed to its recording.
   The **control desk** shows every cue and lets you change it, take over by hand, or play a 21-song headline set from
   your library. [How it was designed](docs/PRODUCTION_BIBLE.md).

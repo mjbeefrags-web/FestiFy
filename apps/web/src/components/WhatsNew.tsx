@@ -13,22 +13,18 @@ interface Slide { title: string; say: string; art: "hello" | "stage" | "album" |
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.7.0",
+  version: "3.8.0",
   slides: [
-    { art: "pit", title: "There is a Chaos button",
-      say: "Hey, it's Nova. The festival has one big yellow button now, and it is called Chaos. Press it and something ridiculous happens. Press it again and it is something else. On a keyboard it's the C key." },
-    { art: "stage", title: "What could go wrong", rows: ["A very large duck", "Somebody couldn't wait for the toilet", "Two punches, and back to the song", "Bottles over heads"],
-      say: "A giant duck. A flying saucer. Fans who get up on the stage and shouldn't have. Fights in the crowd with stars going round their heads. Songs also set these off by themselves, so keep an eye out." },
-    { art: "stage", title: "Rage songs and beautiful songs",
-      say: "Hard songs get the fights. Slow ones get something else: a whale going by overhead, a sky full of lanterns, and a security guard who only wants to dance." },
-    { art: "show", title: "Watch never looks at nothing",
-      say: "In Watch, the camera goes to whoever is doing something. It doesn't stay on an empty view, and it opens up when the lights are low." },
-    { art: "pit", title: "People fall over now",
-      say: "Push, and the people round you go down like skittles and get up again. Hit the beach balls. And somewhere in the crowd there is a very small duck. Go and find it." },
-    { art: "portal", title: "One trip per song",
-      say: "The stare, the eyes and the black hole come once now, in the middle of the song, so it means something when it happens." },
-    { art: "show", title: "Again? And save that",
-      say: "After the hardest drop, one tap takes you back to it, harder. And when something good happens on a computer, Save that puts the last fifteen seconds in your downloads, upright, ready to send to a friend." },
+    { art: "album", title: "You can walk into an album",
+      say: "Hey, it's Nova. There is a new page called Dreams. Press the cover of Rodeo, it opens like a door, and you fall in. You need the songs in your library first." },
+    { art: "portal", title: "Sixteen songs, sixteen worlds",
+      say: "Every song is its own place, and it goes somewhere: a drowned church, a boardroom full of skulls, a black sea of fur. When a song ends, you fall through a hole into the next one." },
+    { art: "tune", title: "The words move it", rows: ["A word lands", "The camera kicks", "The world bends", "Then it lets go"],
+      say: "The lyrics stand in the scene and arrive as they are sung. Each one pushes the picture, harder when it is louder, longer when it is held." },
+    { art: "stage", title: "It is not for kids",
+      say: "It is dark in there. Pills, smoke, blades and bones, with nobody shown using any of it. Needles, powder and uncensored words stay off until you turn on the 18 plus version on the Dreams page." },
+    { art: "sync", title: "Leave whenever you want",
+      say: "Escape or Back takes you out through the cover, and the music carries on. Flashing is held to three a second, and if your device asks for less motion you get a calmer trip." },
   ],
 };
 

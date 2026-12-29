@@ -148,7 +148,9 @@ export function fireCue(cue: Cue): void { active?.cue(cue); }
 export function webglAvailable(): boolean {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext(); // hand it straight back: a browser only keeps about sixteen
+    return !!gl;
   } catch {
     return false;
   }

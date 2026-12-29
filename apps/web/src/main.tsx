@@ -14,6 +14,7 @@ import "./styles/features.css";
 import "./styles/festival.css";
 import "./styles/festi.css";
 import "./styles/glass.css";
+import "./styles/dream.css";
 
 reloadWhenReplaced();
 

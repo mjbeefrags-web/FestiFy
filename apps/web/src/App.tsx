@@ -11,6 +11,7 @@ import { Dialogs, Loading, Menu, Toasts, toast } from "./components/ui";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { WhatsNew } from "./components/WhatsNew";
 import { playTracks, setNavigator } from "./lib/actions";
+import { DreamLayer } from "./dream/DreamLayer";
 import { FestivalLayer } from "./festival/FestivalLayer";
 import { startVibes } from "./player/vibe";
 import { native } from "./lib/native";
@@ -30,6 +31,7 @@ const ArtistPage = page(() => import("./pages/Artist"), "ArtistPage");
 const CatalogAlbumPage = page(() => import("./pages/CatalogAlbum"), "CatalogAlbumPage");
 const DiscoverPage = page(() => import("./pages/Discover"), "DiscoverPage");
 const DownloadsPage = page(() => import("./pages/Downloads"), "DownloadsPage");
+const DreamPage = page(() => import("./pages/Dream"), "DreamPage");
 const FestivalPage = page(() => import("./pages/Festival"), "FestivalPage");
 const ImportPage = page(() => import("./pages/Import"), "ImportPage");
 const PortraitPage = page(() => import("./pages/Portrait"), "PortraitPage");
@@ -97,6 +99,7 @@ function Station() {
               <Route path="/search" element={<SearchPage />} />
               <Route path="/library" element={<LibraryPage />} />
               <Route path="/festival" element={<FestivalPage />} />
+              <Route path="/dream" element={<DreamPage />} />
               <Route path="/desk" element={<DeskPage />} />
               <Route path="/liked" element={<LikedPage />} />
               <Route path="/album/:id" element={<AlbumPage />} />
@@ -121,6 +124,7 @@ function Station() {
       <Dock />
       <TabBar />
       {stage && <Suspense fallback={null}><Stage /></Suspense>}
+      <DreamLayer />
       {!online && <div className="netBanner" role="status">You're offline. Songs saved for offline still play.</div>}
       {dragging && (
         <div className="dropZone" aria-hidden="true">

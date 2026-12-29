@@ -14,6 +14,7 @@ const NAV = [
   { to: "/", label: "Home", icon: "home", end: true },
   { to: "/search", label: "Search", icon: "search" },
   { to: "/festival", label: "Festival", icon: "tent" },
+  { to: "/dream", label: "Dreams", icon: "moon" },
   { to: "/library", label: "Your library", icon: "library" },
   { to: "/downloads", label: "Downloads", icon: "download" },
 ];
