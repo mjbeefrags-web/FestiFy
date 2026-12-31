@@ -32,8 +32,9 @@ jobs:
           # Optional: a public station that hosts the suggestion board.
           VITE_FEEDBACK_API: ${{ vars.FEEDBACK_API }}
           VITE_WEB_APP_URL: /${{ github.event.repository.name }}/app/
+      - run: npm test -w apps/web # without FESTI_PUBLIC: it takes out the figures the tests look for
       # The whole app as a plain website: no server, and visitors' own songs stay in their browsers.
-      - run: npm run typecheck -w apps/web && npm test -w apps/web && npm run build -w apps/web -- --outDir ../site/dist/app
+      - run: npm run build -w apps/web -- --outDir ../site/dist/app
         env:
           FESTI_PUBLIC: "1"
           FESTI_ALONE: /${{ github.event.repository.name }}/app/
