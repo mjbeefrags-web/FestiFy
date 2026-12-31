@@ -71,6 +71,8 @@ export function alive(el: HTMLElement | null): (() => void) | void {
 }
 
 const out = { beat: 0, bass: 0, energy: 0, treble: 0, sway: 1, tempo: 0.5 };
+/** What the song is doing right now, for things that draw themselves instead of wearing the variables. */
+export const feel = (): Readonly<typeof out> => out;
 const shown = { ...out };
 
 function write(el: HTMLElement) {

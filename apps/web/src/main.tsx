@@ -16,6 +16,7 @@ import "./styles/festival.css";
 import "./styles/festi.css";
 import "./styles/glass.css";
 import "./styles/dream.css";
+import "./styles/room.css";
 
 // A plain website has no file at /app/library: its 404 page sends people here with where they were going.
 const going = new URLSearchParams(location.search).get("at");

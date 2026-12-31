@@ -1,9 +1,8 @@
 /**
  * The festival itself, on one WebGL canvas. It exists only while you're inside it (the full-screen player's
- * Festival view); the rest of the time the app sits on the album's colours (Aura) and three.js isn't running.
+ * Festival view); the rest of the time the app stands in one of its pictures (room/World) and three.js isn't running.
  */
 import { useEffect, useRef, useState } from "react";
-import { Aura } from "../components/Aura";
 import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
 import type { Ride } from "./festival";
@@ -48,10 +47,7 @@ export function FestivalLayer() {
   }, [inside]);
 
   return (
-    <>
-      <Aura />
-      {can3D && (inside || up) && <FestivalCanvas key={quality} leaving={!inside} />}
-    </>
+    can3D && (inside || up) && <FestivalCanvas key={quality} leaving={!inside} />
   );
 }
 

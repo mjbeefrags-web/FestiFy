@@ -1,0 +1,20 @@
+{
+  "name": "@chillstation/cloud",
+  "private": true,
+  "description": "Festi cloud: one TypeScript Worker (D1 + R2 + Durable Objects)",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20240919.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

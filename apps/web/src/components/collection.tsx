@@ -5,16 +5,16 @@ import { plural, runtime } from "../lib/format";
 import { offlineSupported, removeOffline, saveOffline, useSavedState } from "../lib/offline";
 import { toggle } from "../player/engine";
 import { fromTrack, usePlayer } from "../player/store";
+import { Swell } from "../room/Swell";
 import { Icon } from "./Icon";
 import { openMenu, toast, type MenuItem } from "./ui";
 
 export function Hero({ art, title, by, stats, children }: { art: ReactNode; title: string; by?: ReactNode; stats?: string; children?: ReactNode }) {
-  const size = title.length > 34 ? "s" : title.length > 18 ? "m" : undefined;
   return (
     <header className="hero">
       {art}
       <div className="heroText">
-        <h1 className="display heroTitle" data-size={size}>{title}</h1>
+        <Swell text={title} most={[132, 62]} className="heroTitle" />
         {by && <div className="heroBy">{by}</div>}
         {stats && <p className="heroStats">{stats}</p>}
         {children}

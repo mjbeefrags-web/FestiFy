@@ -1,0 +1,253 @@
+/* ==========================================================================
+   Room: the new look — dark, alive, modern and artistic, euphoric.
+   Near-black, one big wash of light, large round portraits, quiet text,
+   a floating bar. One set of colours, type and spacing for every screen,
+   with separate layouts for phone, tall, desktop and TV.
+   ========================================================================== */
+
+/* ------------------------------------------------------------ the world */
+.world {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--night);
+}
+.world canvas { width: 100%; height: 100%; display: block; }
+.world img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.worldShade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--night) 60%, transparent), color-mix(in srgb, var(--night) 90%, var(--night)));
+  pointer-events: none;
+  transition: opacity .6s var(--ease-io);
+}
+.world[data-near="away"] { opacity: .35; transition: opacity .4s var(--ease-io); }
+.world[data-motion="off"] canvas { filter: grayscale(.6); }
+
+/* ------------------------------------------------------------ top bar */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px var(--gap) 10px;
+  background: color-mix(in srgb, var(--night) 40%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--haze) 40%, transparent);
+  backdrop-filter: blur(20px) saturate(1.2);
+  transition: transform .2s var(--ease-out), background-color .2s;
+  isolation: isolate;
+}
+.top[data-scroll] { transform: translateY(-100%); }
+.topBrand {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 850 1.25rem/1 var(--font-display); font-stretch: 115%; letter-spacing: -.02em;
+  color: var(--moon);
+}
+.brandMark { width: 26px; height: 26px; flex: none; color: var(--lamp); }
+.topBack {
+  width: 40px; height: 40px; border-radius: 50%;
+  color: var(--fog); background: var(--dusk-2); border: 1px solid var(--haze);
+  transition: color .15s, background-color .15s, border-color .15s;
+}
+.topBack:hover { color: var(--moon); border-color: var(--fog-2); }
+.topNav {
+  display: flex; gap: 2px; flex: 1; overflow-x: auto; scrollbar-width: none;
+}
+.topNav a {
+  display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px;
+  color: var(--fog); font-weight: 600; font-size: var(--step--1); white-space: nowrap;
+  transition: color .15s, background-color .15s;
+}
+.topNav a:hover { color: var(--moon); background: color-mix(in srgb, var(--haze) 40%, transparent); }
+.topNav a[aria-current="page"] { color: var(--moon); background: var(--dusk-2); }
+.topNav a[aria-current="page"] .icon { color: var(--lamp); }
+.topNav a[aria-current="true"] { opacity: .55; }
+.topEnd { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.topEnd .iconBtn { width: 38px; height: 38px; }
+.activityBtn {
+  position: relative; width: 40px; height: 40px; border-radius: 50%;
+  color: var(--fog); background: var(--dusk-2); border: 1px solid var(--haze);
+  display: inline-grid; place-items: center; transition: color .15s, background-color .15s, border-color .15s;
+}
+.activityBtn:hover { color: var(--moon); border-color: var(--fog-2); }
+.activityBtn:not([data-idle]) { color: var(--lamp); }
+.activityCount {
+  position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px;
+  border-radius: 9px; background: var(--lamp); color: var(--lamp-ink);
+  font: 700 10px/16px var(--font-ui); text-align: center;
+}
+
+/* ------------------------------------------------------------ tray (phone bottom bar) */
+.tray {
+  position: fixed;
+  left: 0; right: 0; bottom: 0; z-index: 25;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  height: 64px; padding-bottom: env(safe-area-inset-bottom);
+  background: color-mix(in srgb, var(--night) 94%, transparent);
+  backdrop-filter: blur(20px) saturate(1.2);
+  border-top: 1px solid color-mix(in srgb, var(--haze) 50%, transparent);
+}
+.tray a {
+  display: grid; justify-items: center; align-content: center; gap: 4px;
+  color: var(--fog); font-size: 11px; font-weight: 600;
+  transition: color .15s;
+}
+.tray a[aria-current="page"] { color: var(--moon); }
+.tray a[aria-current="page"] .icon { color: var(--lamp); }
+.festTab { position: relative; }
+.festTab .icon { position: relative; z-index: 2; }
+
+/* ------------------------------------------------------------ the line (search / now playing) */
+.line {
+  position: relative; margin: 0 var(--gap) 14px;
+  isolation: isolate;
+}
+.line[data-home] { margin-left: 0; margin-right: 0; width: 100%; }
+.line form { display: flex; align-items: center; gap: 10px; }
+.line input#search {
+  flex: 1; min-width: 0; height: 56px; padding: 0 18px 0 48px; border-radius: 999px;
+  border: 1px solid var(--haze); background: color-mix(in srgb, var(--dusk-2) 85%, transparent);
+  color: var(--moon); font: 600 var(--step-1)/1 var(--font-display); font-stretch: 100%;
+  outline: 0; transition: border-color .15s, background-color .15s, box-shadow .15s, font-size .2s, font-stretch .2s;
+}
+.line input#search::placeholder { color: var(--fog-2); }
+.line input#search:focus { border-color: var(--lamp); background: var(--dusk-2); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 20%, transparent); }
+.line[data-home] input#search { height: clamp(64px, 14vh, 112px); padding: 0 30px 0 70px; font-size: clamp(1.5rem, 5cqi, 3rem); }
+.lineUnder {
+  height: 2px; border-radius: 2px; background: color-mix(in srgb, var(--haze) 50%, transparent);
+  margin-top: 6px; transform: scalex(0); transform-origin: left;
+  transition: transform .3s var(--ease-out), background-color .2s;
+}
+.line[data-home]:not(:has(.lineRail)) .lineUnder { transform: scalex(1); }
+.lineHint {
+  margin: 8px var(--gap) 0; color: var(--fog); font-size: var(--step--1); line-height: 1.4;
+  max-width: 42ch;
+}
+.lineDeck {
+  display: flex; align-items: center; gap: 10px; margin-top: 10px;
+  animation: deckIn .35s var(--ease-out);
+}
+@keyframes deckIn { from { opacity: 0; transform: translateY(10px); } }
+.lineWho { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.lineWho .artistLink { font-weight: 700; color: var(--moon); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lineWho .artistLink:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lineTime { color: var(--fog); font-size: var(--step--1); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lineRail {
+  width: 100%; height: 6px; border-radius: 3px; background: var(--haze);
+  appearance: none; outline: 0; margin-top: 10px;
+}
+.lineRail::-webkit-slider-thumb {
+  width: 16px; height: 16px; border-radius: 50%; background: var(--lamp);
+  appearance: none; cursor: pointer;
+}
+.lineRail::-moz-range-thumb {
+  width: 16px; height: 16px; border-radius: 50%; background: var(--lamp); border: 0; cursor: pointer;
+}
+
+/* ------------------------------------------------------------ walk-in doors */
+.doors { position: relative; margin: 22px var(--gap) 10px; }
+.way {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  width: clamp(150px, 22vw, 210px); flex: none; isolation: isolate;
+}
+.way img { width: 100%; height: 100%; aspect-ratio: 1; border-radius: 14px; object-fit: cover;
+  box-shadow: 0 24px 50px -20px rgba(0,0,0,.8); transition: transform .4s var(--ease-out), filter .3s; }
+.way:hover img, .way:focus-visible img { transform: scale(1.05); filter: brightness(1.15); }
+.way span { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--moon); text-align: center; }
+.way b { font: 700 var(--step-1)/1.1 var(--font-display); font-stretch: 105%; letter-spacing: -.01em; }
+.way span > span:last-child { color: var(--fog); font-size: var(--step--1); line-height: 1.3; }
+.way::after {
+  content: ""; position: absolute; inset: 0; border-radius: 14px;
+  border: 2px solid transparent; transition: border-color .3s, box-shadow .3s;
+  pointer-events: none;
+}
+.way:focus-visible::after { border-color: var(--lamp); box-shadow: 0 0 0 4px color-mix(in srgb, var(--lamp) 30%, transparent); }
+
+/* ------------------------------------------------------------ the wall of covers */
+.listenWall { margin: 0 var(--gap) 10px; }
+.wallPicks { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; margin: 10px var(--gap) 0; }
+.wallPicks .chip {
+  height: 32px; padding: 0 12px; border-radius: 999px; font-weight: 650; font-size: var(--step--1);
+  background: var(--dusk-2); border: 1px solid var(--haze); color: var(--moon);
+  white-space: nowrap; transition: background-color .15s, color .15s, border-color .15s;
+}
+.wallPicks .chip:hover { border-color: var(--fog-2); }
+.wallPicks .chip[aria-pressed="true"] { background: var(--lamp); color: var(--lamp-ink); border-color: var(--lamp); }
+.wallRoom {
+  position: relative; perspective: 900px; transform-style: preserve-3d;
+}
+.wall {
+  position: relative; isolation: isolate;
+}
+.wallCol { display: contents; }
+.cover {
+  position: relative; display: grid; place-items: center;
+  width: var(--side); height: var(--side); border-radius: var(--r-card);
+  background: var(--dusk-2); color: var(--fog); overflow: hidden;
+  box-shadow: 0 18px 36px -14px rgba(0,0,0,.7);
+  transition: transform .25s var(--ease-out), box-shadow .2s, filter .2s, opacity .2s;
+  transform-style: preserve-3d;
+}
+.cover img { width: 100%; height: 100%; object-fit: cover; transform: translateZ(4px); }
+.cover[data-on] { box-shadow: 0 0 40px color-mix(in srgb, var(--lamp) 45%, transparent); border: 2px solid var(--lamp); }
+.cover[data-door]::after {
+  content: ""; position: absolute; inset: 4px; border-radius: calc(var(--r-card) - 2px);
+  border: 1px dashed color-mix(in srgb, var(--lamp) 55%, transparent); pointer-events: none;
+}
+.cover[data-on][data-door] { border-color: var(--lamp-hi); }
+.coverName { position: absolute; bottom: 8px; left: 8px; right: 8px;
+  font: 700 var(--step--1)/1.15 var(--font-display); color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none; mix-blend-mode: screen; opacity: .9; }
+.doorName {
+  position: absolute; top: 8px; left: 8px; right: 8px;
+  display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: var(--step--1);
+  color: var(--lamp); letter-spacing: -.01em; pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,.8));
+}
+.wallSaid {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--night) 70%, transparent); border: 1px solid var(--haze);
+  color: var(--moon); font-weight: 650; font-size: var(--step-0); white-space: nowrap;
+  pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s var(--ease-out);
+  transform: translate(-50%, -10px);
+}
+
+/* ------------------------------------------------------------ swell headlines */
+.swell {
+  font-family: var(--font-display); font-weight: 850; font-stretch: 105%;
+  letter-spacing: -.02em; line-height: 1.02; margin: 0; color: var(--moon);
+}
+.swell span { display: block; }
+.swellRuler {
+  position: absolute; left: -9999px; top: auto; width: auto; height: auto;
+  white-space: nowrap; visibility: hidden; pointer-events: none; font-family: var(--font-display);
+  font-weight: 850; font-stretch: 105%; letter-spacing: -.02em;
+}
+
+/* ------------------------------------------------------------ responsive: tall / phone / desktop */
+@media (max-width: 900px) {
+  .top { padding: 10px var(--gap) 8px; }
+  .topBrand { font-size: 1.1rem; }
+  .topNav { gap: 1px; }
+  .topNav a { padding: 5px 10px; font-size: var(--step--1); }
+  .line[data-home] input#search { height: clamp(56px, 12vh, 96px); padding: 0 24px 0 56px; }
+  .doorName { font-size: var(--step--1); }
+}
+
+/* Reduced motion: keep everything legible, drop the drifting / scaling. */
+@media (prefers-reduced-motion: reduce) {
+  .way img, .cover { transition: none; transform: none !important; }
+  .cover:hover img, .way:hover img { transform: none; filter: none; }
+  .lineDeck, .wallSaid { animation: none; }
+  .doorName::after, .cover[data-door]::after { border-style: solid; }
+}
+
+/* Dark-ink safety for the lamp text on bright covers. */
+.cover[data-on] .coverName { color: var(--lamp-ink); text-shadow: none; }

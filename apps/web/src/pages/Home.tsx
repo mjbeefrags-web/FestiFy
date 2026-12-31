@@ -5,14 +5,12 @@ import { useHome, useRecommend } from "../api/hooks";
 import { Carousel } from "../components/Carousel";
 import { Icon } from "../components/Icon";
 import { MixCard, StationCard } from "../components/MixCard";
-import { QuickPicks } from "../components/QuickPicks";
-import { DreamCard } from "../components/DreamCard";
-import { Tonight } from "../components/Tonight";
 import { AlbumCard, LikedCard, PlaylistCard, Tiles, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
 import { AddSongs, useVisitor } from "../components/Visitor";
 import { playTracks } from "../lib/actions";
-import { greeting } from "../lib/format";
+import { Doors } from "../room/Doors";
+import { ListenWall } from "../room/Listen";
 
 export function HomePage() {
   const { data, isLoading, error } = useHome();
@@ -29,15 +27,14 @@ export function HomePage() {
 
   return (
     <div className="page homePage">
-      <header className="homeHead">
-        <h1 className="display">{greeting()}</h1>
-        {nothing && visitor && <>
-          <p className="lede">Add songs from this device and stand in the crowd while they play. They stay in this browser and are never uploaded.</p>
-          <div className="festActions"><AddSongs /><Link className="btn ghost big" to="/search"><Icon name="search" />Search for a clip</Link></div>
-        </>}
-        {nothing && !visitor && <p className="lede">Your station is empty. Search any song on Spotify or Apple Music and download it for free.</p>}
-        {nothing && !visitor && <Link className="btn primary big" to="/search"><Icon name="search" />Find something to play</Link>}
-      </header>
+      <ListenWall />
+      {nothing && (
+        <div className="homeEmpty">
+          <p className="lede">{visitor ? "Add songs from this device and stand in the crowd while they play. They stay in this browser and are never uploaded."
+            : "Your wall is bare. Search any song on Spotify or Apple Music, download it for free, and its cover hangs here."}</p>
+          <div className="festActions">{visitor && <AddSongs />}<Link className={`btn big ${visitor ? "ghost" : "primary"}`} to="/search"><Icon name="search" />{visitor ? "Search for a clip" : "Find something to play"}</Link></div>
+        </div>
+      )}
 
       {starter && starter.total > 0 && starter.done + starter.failed < starter.total && (
         <section className="starter" aria-live="polite">
@@ -51,9 +48,12 @@ export function HomePage() {
         </section>
       )}
 
-      {!nothing && <QuickPicks data={data} />}
-      {!nothing && <Tonight />}
-      <DreamCard />
+      {data.recent.length > 0 && (
+        <section className="shelf">
+          <h2 className="shelfTitle">Jump back in</h2>
+          <Tiles tracks={data.recent.slice(0, 8)} />
+        </section>
+      )}
 
       {forYou.length > 0 && (
         <section className="shelf">
@@ -62,12 +62,7 @@ export function HomePage() {
         </section>
       )}
 
-      {data.recent.length > 0 && (
-        <section className="shelf">
-          <h2 className="shelfTitle">Jump back in</h2>
-          <Tiles tracks={data.recent.slice(0, 8)} />
-        </section>
-      )}
+      <Doors />
 
       {rec && rec.stations.length > 1 && (
         <section className="shelf">
@@ -90,7 +85,7 @@ export function HomePage() {
       {(data.playlists.length > 0 || data.liked_count > 0) && (
         <section className="shelf">
           <div className="shelfHead"><h2 className="shelfTitle">Your playlists</h2>
-            <Link className="shelfLink" to="/library">Show all</Link></div>
+            <Link className="shelfLink" to="/library?view=playlists">Show all</Link></div>
           <Carousel className="cards" label="Your playlists">
             {data.liked_count > 0 && <LikedCard count={data.liked_count} />}
             {data.playlists.slice(0, 14).map((p) => <PlaylistCard key={p.id} playlist={p} />)}

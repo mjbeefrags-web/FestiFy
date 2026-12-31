@@ -12,7 +12,7 @@ export function Icon({ name, className = "icon", title }: { name: IconName; clas
 
 const SPRITE = `<symbol id="i-logo" viewBox="4 1 24 30"><g fill="none" stroke-linecap="round">
     <path d="M14.2 27.2V13.2C14.2 8 17 5.4 22.6 5.6" stroke="#f4f0ff" stroke-width="5.4"/>
-    <path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#171a36" stroke-width="8.6"/>
+    <path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" style="stroke:var(--night,#000)" stroke-width="8.6"/>
     <path d="M7.6 12C12 13.5 18 13.5 22.8 12" stroke="#ffb52e" stroke-width="2"/>
     <path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#ff5470" stroke-width="2"/>
     <path d="M7.6 16.4C12 17.9 18 17.9 22.8 16.4" stroke="#4cc9f0" stroke-width="2"/></g></symbol>

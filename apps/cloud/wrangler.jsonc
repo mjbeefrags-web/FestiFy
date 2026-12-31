@@ -1,0 +1,28 @@
+{
+  // Festi cloud Worker. The owner plugs in real D1/R2/Durable Object ids after
+  // creating a Cloudflare account and completing the R2 checkout (see plan section 9).
+  // `wrangler dev` runs this against local emulation with no Cloudflare account needed.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "festi-cloud",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-11-06",
+
+  // D1 keeps accounts, devices, library data. One database for the whole cloud.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "festi-cloud" }
+  ],
+
+  // R2 keeps song files and covers. Behind one small interface so another store can replace it.
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "festi-files" }
+  ],
+
+  // One Durable Object per account puts that account's changes in order and fans out to its devices.
+  "durable_objects": {
+    "ACCOUNT_DO": "AccountDO"
+  },
+
+  "observability": {
+    "enabled": true
+  }
+}

@@ -7,7 +7,6 @@ import { Dock } from "./components/Dock";
 import { Gate } from "./components/Gate";
 import { IconSprite } from "./components/Icon";
 import { SidePanel } from "./components/SidePanel";
-import { Sidebar, TabBar, Topbar } from "./components/Shell";
 import { Dialogs, Loading, Menu, Toasts, toast } from "./components/ui";
 import { UpdatePrompt } from "./components/UpdatePrompt";
 import { WhatsNew } from "./components/WhatsNew";
@@ -23,6 +22,9 @@ import { fetchPagesWhenIdle, page } from "./lib/pages";
 import { ZOOM_STEP, initZoom, resetZoom, zoomBy } from "./lib/zoom";
 import { audio, restore, seek, setVolume, skip, toggle, toggleLikeCurrent, toggleMute } from "./player/engine";
 import { fromTrack, upcoming, usePlayer } from "./player/store";
+import { Line } from "./room/Line";
+import { Top, Tray } from "./room/Top";
+import { fadeWorld, World } from "./room/World";
 import { HomePage } from "./pages/Home";
 import { MiniPlayer } from "./pages/Mini";
 import { NotFound } from "./pages/NotFound";
@@ -70,6 +72,7 @@ function Station() {
   const stage = usePlayer((s) => s.stage);
   const panel = usePlayer((s) => s.panel);
   const [scrolled, setScrolled] = useState(false);
+  const home = location.pathname === "/";
   const online = useNetwork();
   const visitor = useVisitor();
   useServerEvents(!visitor); // nothing there changes by itself, and an open line would keep the server awake
@@ -80,9 +83,10 @@ function Station() {
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
     setScrolled(false);
+    fadeWorld(0);
   }, [location.pathname]);
 
-  useKeyboard();
+  useKeyboard(navigate);
   useNativeCommands(navigate);
   useAutoplay();
   const dragging = useFileDrop();
@@ -91,12 +95,13 @@ function Station() {
     <>
       <IconSprite />
       <a className="skipLink" href="#main">Skip to content</a>
+      <Boundary><World /></Boundary>
       <Boundary><FestivalLayer /></Boundary>
       <div className="shell">
-        <Sidebar />
         <main id="main" ref={mainRef} className={`main ${scrolled ? "isScrolled" : ""}`} tabIndex={-1}
-          onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 8)}>
-          <Topbar />
+          onScroll={(e) => { setScrolled(e.currentTarget.scrollTop > 8); fadeWorld(e.currentTarget.scrollTop); }}>
+          <Top />
+          {(home || location.pathname === "/search") && <Line home={home} />}
           <div className="view isEntering" key={location.pathname}>
             <Boundary resetKey={location.pathname} fallback={(error, retry) => <PageFailed error={error} retry={retry} />}><Suspense fallback={<Loading />}><Routes>
               <Route path="/" element={<HomePage />} />
@@ -126,7 +131,7 @@ function Station() {
         {panel && <Boundary resetKey={panel}><SidePanel /></Boundary>}
       </div>
       <Dock />
-      <TabBar />
+      <Tray />
       {stage && <Boundary onError={() => usePlayer.getState().setStage(false)}><Suspense fallback={null}><Stage /></Suspense></Boundary>}
       <Boundary resetKey={location.pathname}><DreamLayer /></Boundary>
       {!online && <div className="netBanner" role="status">You're offline. Songs saved for offline still play.</div>}
@@ -170,12 +175,18 @@ function typing(target: EventTarget | null): boolean {
   return Boolean(el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)));
 }
 
-function useKeyboard() {
+function useKeyboard(navigate: (to: string) => void) {
   useEffect(() => {
+    const find = () => {
+      const line = document.querySelector<HTMLInputElement>("#search");
+      if (line) return line.focus();
+      navigate("/search");
+      setTimeout(() => document.querySelector<HTMLInputElement>("#search")?.focus(), 60);
+    };
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        document.querySelector<HTMLInputElement>("#search")?.focus();
+        find();
         return;
       }
       if ((e.ctrlKey || e.metaKey) && ["=", "+", "-", "_", "0"].includes(e.key)) {
@@ -202,12 +213,12 @@ function useKeyboard() {
         case "y": s.togglePanel("lyrics"); break;
         case "f": if (s.current) { if (!s.stage) localStorage.setItem("chill.stage", "festival"); s.setStage(!s.stage); } break;
         case "Escape": if (s.stage) s.setStage(false); else if (s.panel) s.setPanel(null); break;
-        case "/": e.preventDefault(); document.querySelector<HTMLInputElement>("#search")?.focus(); break;
+        case "/": e.preventDefault(); find(); break;
       }
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, []);
+  }, [navigate]);
 }
 
 function useNativeCommands(navigate: (to: string) => void) {
