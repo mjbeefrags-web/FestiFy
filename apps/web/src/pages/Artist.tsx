@@ -52,12 +52,12 @@ export function ArtistPage() {
             <Icon name="shuffle" />Shuffle your songs
           </button>
         )}
-        {missing.length > 0 && (
+        {full && missing.length > 0 && (
           <button className={`btn big ${library.length || full ? "ghost" : "primary"}`} type="button" onClick={() => void startDownload(missing)}>
             <Icon name="download" />{missing.length === songs.length ? `Download the top ${songs.length}` : `Download ${plural(missing.length, "missing song")}`}
           </button>
         )}
-        {missing.length > 0 && <DownloadOptions />}
+        {full && missing.length > 0 && <DownloadOptions />}
       </div>
 
       <section className="shelf">

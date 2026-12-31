@@ -27,6 +27,7 @@ export function SearchPage() {
     }
   }, [q]);
 
+  const full = useFullSongs();
   if (!q) return <SearchHome />;
   return (
     <div className="page">
@@ -38,7 +39,7 @@ export function SearchPage() {
             </button>
           ))}
         </div>
-        <DownloadOptions />
+        {full && <DownloadOptions />}
       </div>
       {tab !== "library" && <CatalogResults q={q} tab={tab} />}
       {(tab === "all" || tab === "library") && <LibraryResults q={q} full={tab === "library"} />}
@@ -47,18 +48,19 @@ export function SearchPage() {
 }
 
 function SearchHome() {
-  const [recent, setRecent] = useState(recentSearches);
+  const [recent, setRecent] = useState(recentSearches), full = useFullSongs();
   const ideas = ["Travis Scott", "Frank Ocean", "SZA", "Daft Punk", "Lofi hip hop", "The Weeknd", "Kendrick Lamar", "Fleetwood Mac"];
   return (
     <div className="page">
       <header className="pageHead">
         <h1 className="display">Search</h1>
-        <p className="lede">Find any song on Spotify, Apple Music or Deezer. Download it and it's yours on every device, free.</p>
+        <p className="lede">Find any song on Spotify, Apple Music or Deezer. {full ? "Download it and it's yours on every device, free." : "Here you can hear 30 seconds of each."}</p>
       </header>
       <div className="hintGrid">
         <div className="hint"><Icon name="search" /><p><strong>Search by name</strong>Songs, albums and artists from the big catalogs.</p></div>
-        <div className="hint"><Icon name="link" /><p><strong>Paste a link</strong>A Spotify or Apple Music song, album or playlist, or a YouTube video.</p></div>
-        <div className="hint"><Icon name="download" /><p><strong>Download</strong>Festi finds a free copy and files it into the album or a playlist.</p></div>
+        <div className="hint"><Icon name="link" /><p><strong>Paste a link</strong>A Spotify or Apple Music song, album or playlist{full && ", or a YouTube video"}.</p></div>
+        {full ? <div className="hint"><Icon name="download" /><p><strong>Download</strong>Festi finds a free copy and files it into the album or a playlist.</p></div>
+          : <div className="hint"><Icon name="tent" /><p><strong>Walk in</strong>Play a clip, then open the full screen: the festival plays along.</p></div>}
       </div>
       {recent.length > 0 && (
         <section className="shelf">
@@ -95,16 +97,16 @@ function CatalogResults({ q, tab }: { q: string; tab: "all" | "songs" | "albums"
             <h3>{link.name || "Your link"}</h3>
             <p>{[link.artist, { youtube: "YouTube video", track: "Song", album: "Album", playlist: "Playlist" }[link.type]].filter(Boolean).join(", ")}
               {songs.length > 1 ? `, ${plural(songs.length, "song")}` : ""}</p>
-            {link.type === "youtube" ? (
+            {link.type === "youtube" && !full ? <p>Videos need the Festi app. Search for the song's name to hear a clip.</p> : link.type === "youtube" ? (
               <button className="btn primary" type="button" onClick={() => void startDownload([], { url: link.url })}>
                 <Icon name="download" />Download from YouTube</button>
             ) : songs.length > 1 ? (
               <div className="topActions" style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                {full && <button className="btn primary" type="button" onClick={() => playSongs(songs, songs[0], full, link.name || "Your link")}>
-                  <Icon name="play" />Play all</button>}
-                <button className={`btn ${full ? "ghost" : "primary"}`} type="button" disabled={!missing.length}
+                <button className="btn primary" type="button" onClick={() => playSongs(songs, songs[0], full, link.name || "Your link")}>
+                  <Icon name="play" />{full ? "Play all" : "Play previews"}</button>
+                {full && <button className="btn ghost" type="button" disabled={!missing.length}
                   onClick={() => void startDownload(missing, { playlistName: link.name })}>
-                  <Icon name="download" />{missing.length ? `Download ${plural(missing.length, "song")}` : "All in your library"}</button>
+                  <Icon name="download" />{missing.length ? `Download ${plural(missing.length, "song")}` : "All in your library"}</button>}
                 {link.album_key && <Link className="btn ghost" to={`/catalog/${encodeURIComponent(link.album_key)}`}>Open album</Link>}
               </div>
             ) : null}
@@ -165,10 +167,10 @@ function TopResult({ song }: { song: CatalogSong }) {
               <Icon name="play" />{full ? "Play" : "Preview"}
             </button>
           )}
-          <button className={`btn ${full || song.preview ? "ghost" : "primary"}`} type="button" disabled={owned || job?.active}
+          {full && <button className="btn ghost" type="button" disabled={owned || job?.active}
             onClick={() => void startDownload([song])}>
             <Icon name={owned ? "check" : "download"} />{owned ? "In your library" : job?.active ? job.message || "Downloading" : "Download"}
-          </button>
+          </button>}
           {song.album_id && <Link className="btn ghost" to={`/catalog/${encodeURIComponent(song.album_id)}`}>Album</Link>}
         </div>
       </div>

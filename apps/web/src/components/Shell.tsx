@@ -9,6 +9,7 @@ import { alive } from "../player/vibe";
 import { FestRing } from "./FestRing";
 import { Icon } from "./Icon";
 import { Art, Mosaic } from "./tracks";
+import { AddSongs, GET_FESTI, useVisitor } from "./Visitor";
 
 const NAV = [
   { to: "/", label: "Home", icon: "home", end: true },
@@ -36,7 +37,7 @@ export function Sidebar() {
   const [wide, setWide] = useState(() => localStorage.getItem(RAIL) === "wide");
   const flip = () => { localStorage.setItem(RAIL, wide ? "rail" : "wide"); setWide(!wide); };
   const { data } = useLibrary();
-  const system = useSystem();
+  const system = useSystem(), visitor = useVisitor();
   return (
     <nav className="sidebar" aria-label="Main" data-rail={wide ? undefined : ""}>
       <Link className="brand" to="/">
@@ -44,19 +45,19 @@ export function Sidebar() {
         <span className="brandName">Festi</span>
       </Link>
       <div className="nav">
-        {NAV.map((n) => (
+        {NAV.filter((n) => !visitor || n.to !== "/downloads").map((n) => (
           <NavLink key={n.to} to={n.to} end={n.end} className="navLink" title={wide ? undefined : n.label}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
         ))}
       </div>
       <button className="navLink railBtn" type="button" aria-expanded={wide} onClick={flip} title={wide ? undefined : "Show names"}>
         <Icon name={wide ? "chev-left" : "chev-right"} /><span>Only covers</span>
       </button>
-      <div className="nav navDiscover">
+      {!visitor && <div className="nav navDiscover">
         <span className="navGroupLabel">Discover</span>
         {DISCOVER.map((n) => (
           <NavLink key={n.to} to={n.to} className="navLink" title={wide ? undefined : n.label}><Icon name={n.icon} /><span>{n.label}</span></NavLink>
         ))}
-      </div>
+      </div>}
       <div className="libraryHead">
         <span>Playlists & albums</span>
         <button className="iconBtn small" type="button" aria-label="New playlist" onClick={() => void newPlaylist()}>
@@ -88,8 +89,9 @@ export function Sidebar() {
       </div>
       <div className="sidebarFoot">
         <NavLink className="navLink" to="/sound" title={wide ? undefined : "Sound"}><Icon name="waves" /><span>Sound</span></NavLink>
+        {visitor && <a className="navLink" href={GET_FESTI} title={wide ? undefined : "Get the Festi app"}><Icon name="download" /><span>Get the Festi app</span></a>}
         <NavLink className="navLink" to="/settings" title={wide ? undefined : "Settings"}>
-          <Icon name={isDesktop ? "windows" : "phone"} /><span>{isDesktop ? "Settings" : "Devices & settings"}</span>
+          <Icon name={visitor ? "settings" : isDesktop ? "windows" : "phone"} /><span>{isDesktop || visitor ? "Settings" : "Devices & settings"}</span>
         </NavLink>
         {system.data?.feedback !== false && (
           <NavLink className="navLink" to="/suggest" title={wide ? undefined : "Suggest a feature"}><Icon name="bulb" /><span>Suggest a feature</span></NavLink>
@@ -131,7 +133,7 @@ export function Topbar() {
   const [value, setValue] = useState(urlQ);
   const lastUrlQ = useRef(urlQ);
   const { data } = useDownloads();
-  const active = data?.active ?? 0;
+  const active = data?.active ?? 0, visitor = useVisitor();
 
   // Follow the URL only when its query really changes (a chip, Back, leaving search).
   // navigate() runs in a transition, so syncing on every render would wipe what was typed meanwhile.
@@ -161,7 +163,7 @@ export function Topbar() {
         <button className="iconBtn round" type="button" aria-label="Go back" onClick={() => navigate(-1)}><Icon name="chev-left" /></button>
         <button className="iconBtn round" type="button" aria-label="Go forward" onClick={() => navigate(1)}><Icon name="chev-right" /></button>
       </div>
-      <MediaTabs />
+      {!visitor && <MediaTabs />}
       <form className="searchBox" role="search" onSubmit={(e) => {
         e.preventDefault();
         const q = value.trim();
@@ -170,16 +172,16 @@ export function Topbar() {
         <Icon name="search" />
         <label className="visuallyHidden" htmlFor="search">Search songs, albums, or paste a link</label>
         <input id="search" type="search" autoComplete="off" spellCheck={false} value={value}
-          placeholder="What do you want to hear? Paste a Spotify or YouTube link too"
+          placeholder={visitor ? "Search any song, album or artist" : "What do you want to hear? Paste a Spotify or YouTube link too"}
           onChange={(e) => setValue(e.target.value)}
           onFocus={() => { if (!onSearch && !value) navigate("/search"); }} />
         <kbd className="searchKey">Ctrl K</kbd>
       </form>
-      <Link className="activityBtn" to="/downloads" data-idle={active ? undefined : ""}
+      {visitor ? <AddSongs bare className="activityBtn" /> : <Link className="activityBtn" to="/downloads" data-idle={active ? undefined : ""}
         aria-label={active ? `${plural(active, "download")} in progress` : "Downloads"}>
         <Icon name="download" />
         <span className="activityCount">{active}</span>
-      </Link>
+      </Link>}
     </header>
   );
 }

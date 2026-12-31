@@ -1,14 +1,26 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { version } from "./package.json";
 
 const server = process.env.CHILL_SERVER ?? "http://127.0.0.1:8765";
+
+/** FESTI_PUBLIC=1 builds the app for a public address: the artists' figures and their names stay out of it, as on the website. */
+const open = process.env.FESTI_PUBLIC === "1";
+const noFigures: Plugin = {
+  name: "no-figures", enforce: "pre",
+  transform(code, id) {
+    const file = id.replaceAll("\\", "/").split("?")[0], swap = (from: string, to: string) => { if (!code.includes(from)) this.error(`${from} is gone from ${file}: the figures would be in the public build.`); return { code: code.replaceAll(from, to), map: null }; };
+    if (file.endsWith("/festival/assets.ts")) return swap("./assets/stars/*.", "./assets/no-stars/*.");
+    if (file.endsWith("/show/figures.ts")) return swap("new Map<string, FigureId>(FIGURE_IDS.flatMap(", "new Map<string, FigureId>(([] as FigureId[]).flatMap(");
+    return null;
+  },
+};
 
 // The app is served by the ChillStation server at /app/. In development Vite
 // proxies the API to a running server (python -m chillstation serve).
 export default defineConfig({
   base: "/app/",
-  plugins: [react()],
+  plugins: [react(), ...(open ? [noFigures] : [])],
   define: { __FESTI_VERSION__: JSON.stringify(version) },
   server: {
     port: 5173,
@@ -19,7 +31,8 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
-    sourcemap: true,
+    sourcemap: !open,
+    assetsInlineLimit: (file) => (file.endsWith("Worklet.js") ? false : undefined), // a public app only runs code from its own files
     rollupOptions: {
       output: {
         manualChunks: { react: ["react", "react-dom", "react-router"], three: ["three"] },

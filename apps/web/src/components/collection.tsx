@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Track } from "../api/client";
+import { type Track, visiting } from "../api/client";
 import { ensurePlaylists, playlistSubmenu, playTracks } from "../lib/actions";
 import { plural, runtime } from "../lib/format";
 import { offlineSupported, removeOffline, saveOffline, useSavedState } from "../lib/offline";
@@ -59,7 +59,7 @@ export function CollectionActions({ tracks, label, url, extra = [], children }:
       </button>
       <button className="iconBtn round outlined" type="button" disabled={empty} aria-label={`Shuffle ${label}`}
         onClick={() => playTracks(tracks, 0, { label, url, shuffle: true })}><Icon name="shuffle" /></button>
-      {offlineSupported && (
+      {offlineSupported && !visiting() && (
         <button className="iconBtn round outlined toggle" type="button" disabled={empty || saved === "saving"}
           aria-pressed={saved === "all"} title={saved === "all" ? "Saved on this device" : "Save for offline"}
           aria-label={saved === "all" ? `Remove ${label} from this device` : `Save ${label} for offline`} onClick={() => void offline()}>

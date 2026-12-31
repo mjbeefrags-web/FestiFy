@@ -45,6 +45,13 @@ def is_loopback(request: Request) -> bool:
     return peer in LOOPBACK_PEERS and host_name(request).lower() in LOOPBACK_HOSTS
 
 
+def caller(request: Request, public: bool) -> str:
+    """Whose turn it is, for counting tries. A public app stands behind its host's proxy, which names the visitor
+    in X-Real-IP; anywhere else that header is only something a caller typed."""
+    behind = request.headers.get("x-real-ip", "")[:64] if public else ""
+    return behind or (request.client.host if request.client else "unknown")
+
+
 def is_cross_site(request: Request) -> bool:
     return request.headers.get("sec-fetch-site") == "cross-site"
 
@@ -130,8 +137,9 @@ def current_device(request: Request, session: Session) -> Device | None:
     return device
 
 
-def check_access(request: Request, session: Session, auth_mode: str, trust_local: bool = True) -> str:
-    """Returns how the caller is trusted ("local", "device", "open") or raises 401/403."""
+def check_access(request: Request, session: Session, auth_mode: str, trust_local: bool = True,
+                 public: bool = False) -> str:
+    """Returns how the caller is trusted ("local", "device", "open", "guest") or raises 401/403."""
     if auth_mode == "none":
         return "open"
     if is_cross_site(request):
@@ -140,4 +148,6 @@ def check_access(request: Request, session: Session, auth_mode: str, trust_local
         return "local"
     if current_device(request, session):
         return "device"
+    if public:
+        return "guest"
     raise HTTPException(401, "This device isn't paired with your Festi yet.")

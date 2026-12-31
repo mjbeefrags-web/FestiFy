@@ -1,3 +1,4 @@
+import type { Visitor } from "../visitor/visitor";
 import type { components } from "./schema";
 
 type S = components["schemas"];
@@ -59,7 +60,25 @@ function messageFrom(body: unknown, status: number): string {
   return `Something went wrong (${status}).`;
 }
 
+/** On the public web app, a visitor's library is in their browser and answers for itself. */
+let visitor: Visitor | null = null;
+export const visiting = (): boolean => visitor !== null;
+
+async function system(): Promise<SystemInfo> {
+  const info = await get<SystemInfo>("/system");
+  if (info.access === "guest" && !visitor) visitor = await (await import("../visitor/visitor")).openVisitor((path) => ask(path));
+  return info;
+}
+
 export async function request<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  if (visitor && path.startsWith("/") && !path.startsWith("/api/")) {
+    const said = await visitor.answer(init.method ?? "GET", path, init.json as Record<string, unknown>).catch((e: Error) => { throw e instanceof ApiError ? e : new ApiError(404, e.message); });
+    if (said !== undefined) return (said ?? undefined) as T;
+  }
+  return ask<T>(path, init);
+}
+
+async function ask<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const { json, headers, ...rest } = init;
   let response: Response;
   try {
@@ -83,7 +102,7 @@ const get = <T>(path: string) => request<T>(path);
 const send = <T>(method: string, path: string, json?: unknown) => request<T>(path, { method, json: json ?? {} });
 
 export const api = {
-  system: () => get<SystemInfo>("/system"),
+  system,
   home: () => get<Home>("/home"),
   library: () => get<Library>("/library"),
   liked: () => get<Liked>("/liked"),
@@ -133,6 +152,7 @@ export const api = {
   removeFolder: (id: number, removeSongs: boolean) =>
     send<void>("DELETE", `/library/folders/${id}?remove_songs=${removeSongs}`),
   upload: (files: File[]) => {
+    if (visitor) return visitor.add(files);
     const form = new FormData();
     files.forEach((f) => form.append("files", f));
     return request<Track[]>("/library/upload", { method: "POST", body: form });

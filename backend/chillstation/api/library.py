@@ -27,7 +27,8 @@ from ..schemas import (
 )
 from ..services import lyrics, scanner, starter
 from ..services.library_ops import resolve
-from .deps import access, get_ctx, get_db, get_or_404, local_only
+from .deps import access, get_ctx, get_db, get_or_404, guests, local_only
+from .system import pace
 
 router = APIRouter(dependencies=[Depends(access)], tags=["library"])
 
@@ -161,6 +162,17 @@ def delete_track(track_id: int, session: Session = Depends(get_db), ctx: Context
     if owned_file:  # only files Festi created; imported folders are never touched
         path.unlink(missing_ok=True)
     ctx.events.publish("library", {"reason": "delete", "track_id": track_id})
+
+
+@router.get("/lyrics", response_model=LyricsOut, dependencies=[Depends(pace)])
+@guests
+def song_lyrics(title: str = Query(min_length=1, max_length=300), artist: str = Query(default="", max_length=300),
+                album: str = Query(default="", max_length=300), duration: float = Query(default=0, ge=0, le=36000)):
+    """The words of a song that isn't in this library: a visitor's own, kept in their browser."""
+    try:
+        return lyrics.for_song(title, artist, album, duration)
+    except lyrics.LyricsUnavailable as exc:
+        raise HTTPException(502, str(exc)) from exc
 
 
 @router.get("/lyrics/{track_id}", response_model=LyricsOut)

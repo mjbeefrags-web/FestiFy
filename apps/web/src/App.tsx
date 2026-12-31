@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router";
 import { ApiError, api } from "./api/client";
-import { invalidateLibrary, keys, queryClient, useServerEvents, useSystem } from "./api/hooks";
+import { invalidateLibrary, useServerEvents, useSystem } from "./api/hooks";
 import { Boundary, PageFailed } from "./components/Boundary";
 import { Dock } from "./components/Dock";
 import { Gate } from "./components/Gate";
@@ -17,6 +17,8 @@ import { FestivalLayer } from "./festival/FestivalLayer";
 import { startVibes } from "./player/vibe";
 import { native } from "./lib/native";
 import { useNetwork } from "./lib/offline";
+import { NeedsFesti, useVisitor } from "./components/Visitor";
+import { addFiles } from "./lib/addFiles";
 import { fetchPagesWhenIdle, page } from "./lib/pages";
 import { ZOOM_STEP, initZoom, resetZoom, zoomBy } from "./lib/zoom";
 import { audio, restore, seek, setVolume, skip, toggle, toggleLikeCurrent, toggleMute } from "./player/engine";
@@ -69,7 +71,8 @@ function Station() {
   const panel = usePlayer((s) => s.panel);
   const [scrolled, setScrolled] = useState(false);
   const online = useNetwork();
-  useServerEvents(true);
+  const visitor = useVisitor();
+  useServerEvents(!visitor); // nothing there changes by itself, and an open line would keep the server awake
 
   useEffect(() => { void restore(); startVibes(); initZoom(); fetchPagesWhenIdle(); }, []);
 
@@ -107,15 +110,15 @@ function Station() {
               <Route path="/playlist/:id" element={<PlaylistPage />} />
               <Route path="/artist/:name" element={<ArtistPage />} />
               <Route path="/catalog/:key" element={<CatalogAlbumPage />} />
-              <Route path="/downloads" element={<DownloadsPage />} />
-              <Route path="/discover" element={<DiscoverPage />} />
-              <Route path="/recap" element={<RecapPage />} />
-              <Route path="/portrait" element={<PortraitPage />} />
-              <Route path="/import" element={<ImportPage />} />
-              <Route path="/shelf/:kind" element={<ShelfPage />} />
+              <Route path="/downloads" element={visitor ? <NeedsFesti /> : <DownloadsPage />} />
+              <Route path="/discover" element={visitor ? <NeedsFesti /> : <DiscoverPage />} />
+              <Route path="/recap" element={visitor ? <NeedsFesti /> : <RecapPage />} />
+              <Route path="/portrait" element={visitor ? <NeedsFesti /> : <PortraitPage />} />
+              <Route path="/import" element={visitor ? <NeedsFesti /> : <ImportPage />} />
+              <Route path="/shelf/:kind" element={visitor ? <NeedsFesti /> : <ShelfPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/sound" element={<SoundPage />} />
-              <Route path="/suggest" element={<SuggestPage />} />
+              <Route path="/suggest" element={visitor ? <NeedsFesti /> : <SuggestPage />} />
               <Route path="*" element={<NotFound />} />
             </Routes></Suspense></Boundary>
           </div>
@@ -236,22 +239,12 @@ function useFileDrop(): boolean {
     const enter = (e: DragEvent) => { if (hasFiles(e)) { depth++; setDragging(true); } };
     const leave = (e: DragEvent) => { if (hasFiles(e) && --depth <= 0) { depth = 0; setDragging(false); } };
     const over = (e: DragEvent) => { if (hasFiles(e)) e.preventDefault(); };
-    const drop = async (e: DragEvent) => {
+    const drop = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       e.preventDefault();
       depth = 0;
       setDragging(false);
-      const files = [...(e.dataTransfer?.files ?? [])].filter((f) => /\.(mp3|m4a|aac|flac|ogg|opus|wav|webm)$/i.test(f.name));
-      if (!files.length) return toast("Those files aren't songs Festi can play.", "error");
-      toast(`Adding ${files.length === 1 ? files[0].name : `${files.length} songs`}…`);
-      try {
-        const added = await api.upload(files);
-        invalidateLibrary();
-        void queryClient.invalidateQueries({ queryKey: keys.home });
-        toast(`Added ${added.length === 1 ? added[0].title : `${added.length} songs`} to your library`);
-      } catch (err) {
-        toast((err as Error).message, "error");
-      }
+      void addFiles(e.dataTransfer?.files ?? []);
     };
     addEventListener("dragenter", enter);
     addEventListener("dragleave", leave);

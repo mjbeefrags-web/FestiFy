@@ -6,6 +6,7 @@ import { useLibrary } from "../api/hooks";
 import { Icon } from "../components/Icon";
 import { Art } from "../components/tracks";
 import { Empty, Loading, Notice, toast } from "../components/ui";
+import { AddSongs, useVisitor } from "../components/Visitor";
 import { openFestival } from "../festival/prefs";
 import { albumTracks, playTracks } from "../lib/actions";
 import { playAlbumShow } from "../lib/albumShow";
@@ -22,7 +23,7 @@ export function FestivalPage() {
   const acts = useMemo(() => lineup(data?.songs ?? []), [data]);
   const poster = useMemo(() => rows(acts.slice(0, ON_THE_POSTER)), [acts]);
   const albums = useMemo(() => showAlbums(data?.albums ?? [], data?.songs ?? []).slice(0, 12), [data]);
-  const current = usePlayer((s) => s.current);
+  const current = usePlayer((s) => s.current), visitor = useVisitor();
 
   if (isLoading) return <Loading />;
   if (error || !data) return <Notice title="Couldn't load your line-up">{error?.message}</Notice>;
@@ -30,8 +31,8 @@ export function FestivalPage() {
     return (
       <div className="page">
         <header className="pageHead"><h1 className="display">Festival</h1></header>
-        <Empty title="Nobody's booked yet" action={<Link className="btn primary" to="/search">Find your first act</Link>}>
-          The poster fills up with the artists in your library. Add some songs and they're on the bill.
+        <Empty title="Nobody's booked yet" action={visitor ? <div className="festActions"><AddSongs />{current ? <button className="btn ghost big" type="button" onClick={walkIn}><Icon name="tent" />Walk in now</button> : <Link className="btn ghost big" to="/search">Search for a clip</Link>}</div> : <Link className="btn primary" to="/search">Find your first act</Link>}>
+          {visitor && "Play a 30-second clip from Search and walk in, or bring whole songs of your own. "}The poster fills up with the artists in your library. Add some songs and they're on the bill.
         </Empty>
       </div>
     );

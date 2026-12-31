@@ -54,8 +54,11 @@ def _fetch(title: str, artist: str, album: str, duration: int) -> dict:
 
 
 def for_track(track: Track) -> dict:
-    album = track.album.title if track.album else ""
+    return for_song(track.title, track.display_artist, track.album.title if track.album else "", track.duration)
+
+
+def for_song(title: str, artist: str, album: str, duration: float | None) -> dict:
     if album.endswith(("(Single)", "downloads", "Uploads")):
         album = ""
     album = album.removesuffix(" (8D)")
-    return _fetch(track.title, track.display_artist, album, round(track.duration or 0))
+    return _fetch(title, artist, album, round(duration or 0))

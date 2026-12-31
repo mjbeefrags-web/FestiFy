@@ -50,6 +50,31 @@ root and set the secrets with `fly secrets set`.
 First visit: with `CHILL_TRUST_LOCAL=false` and no password, the server prints a
 one-hour pairing link in its logs — open it once to unlock the browser.
 
+### A public web app, open to anybody
+
+`deploy/web-app.Dockerfile` builds a smaller image for an address you hand out to strangers. It sets `CHILL_PUBLIC=true`:
+
+- Anybody can search, hear 30-second clips, walk into the festival and open Dreams, without pairing.
+- Visitors add songs from their own device. Those stay in their browser and are never uploaded.
+- Every other part of the server answers "needs your own Festi". Downloading is off and can't be turned on.
+- Each visitor gets 60 catalog questions a minute.
+- The artists' figures are left out of the build, as on the website.
+
+**Railway (free plan):** new project, add a service from this repo, then in its settings:
+
+| Setting | Value |
+|---------|-------|
+| Dockerfile path | `deploy/web-app.Dockerfile` |
+| Health check | `/api/v1/health` |
+| Serverless (sleep when idle) | on |
+| `PORT` | `8765` |
+| `CHILL_PUBLIC_URL` | the address Railway gives you |
+
+It needs no database or disk: nothing on the server is worth keeping. The first visit after a quiet spell takes a few
+seconds while it wakes. Put the address, with `/app/` at the end, in the website's `WEB_APP_URL` below.
+
+Only run `CHILL_PUBLIC` behind a proxy that sets `X-Real-IP` itself, as Railway does. That header is how visitors are told apart.
+
 ---
 
 ## 3. Website — GitHub Pages
@@ -91,5 +116,6 @@ image to `ghcr.io/<owner>/chillstation`. The builds are unsigned.
 | `CHILL_PASSWORD` | — | optional shared sign-in password |
 | `CHILL_DOWNLOADS` | `true` | set `false` for a public browse + preview instance |
 | `CHILL_STARTER` | `true` | download three starter albums on first run |
+| `CHILL_PUBLIC` | `false` | a public web app for strangers: visitors get search, clips and their own songs, nothing else |
 | `CHILL_FEEDBACK` | `true` | enable the suggestion board |
 | `CHILL_CORS_ORIGINS` | GH Pages + localhost | allowed web origins |

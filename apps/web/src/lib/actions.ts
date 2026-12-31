@@ -1,5 +1,5 @@
 /* Shared actions behind menus, buttons and keyboard shortcuts. */
-import { api, type Album, type Playlist, type Track } from "../api/client";
+import { api, type Album, type Playlist, type Track, visiting } from "../api/client";
 import { invalidateLibrary, keys, queryClient } from "../api/hooks";
 import { confirm, prompt, toast, type MenuItem } from "../components/ui";
 import { artistUrl } from "./format";
@@ -87,7 +87,7 @@ export function trackMenu(track: Track, opts: { playlistId?: number } = {}): Men
   }
   items.push({ label: "Delete from library", icon: "trash", danger: true, onSelect: async () => {
     const ok = await confirm({ title: `Delete ${track.title}?`, ok: "Delete song",
-      body: track.source === "import" ? "It's removed from Festi. The file in your music folder stays." :
+      body: visiting() ? "The song is removed from this browser. Your own file stays where it is." : track.source === "import" ? "It's removed from Festi. The file in your music folder stays." :
         "The song and its downloaded file are removed from this computer." });
     if (!ok) return;
     await api.deleteTrack(track.id).then(() => { invalidateLibrary(); toast(`Deleted ${track.title}`); })

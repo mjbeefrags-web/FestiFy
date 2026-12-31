@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { api, type Pairing, type SystemInfo } from "../api/client";
 import { invalidateLibrary, keys, queryClient, useDevices, useSystem } from "../api/hooks";
 import { Icon } from "../components/Icon";
+import { VisitorSettings } from "../components/Visitor";
 import { useWhatsNew } from "../components/WhatsNew";
 import { confirm, Loading, toast } from "../components/ui";
 import { plural } from "../lib/format";
@@ -19,14 +20,15 @@ import { useSound } from "../player/sound";
 export function SettingsPage() {
   const { data: system } = useSystem();
   if (!system) return <Loading />;
-  const local = system.access !== "device";
+  const visitor = system.access === "guest", local = system.access !== "device" && !visitor;
   return (
     <div className="page">
       <header className="pageHead">
         <h1 className="display">Settings</h1>
-        <p className="lede">Your music lives on this station. Connect your phone, add folders you already have, and set how
-          {native ? " the Windows app" : " Festi"} behaves.</p>
+        <p className="lede">{visitor ? "How Festi looks, moves and sounds in this browser." : <>Your music lives on this station. Connect your phone, add folders you already have, and set how
+          {native ? " the Windows app" : " Festi"} behaves.</>}</p>
       </header>
+      {visitor && <VisitorSettings />}
       {native && <UpdatesSection />}
       {native && <WindowsSection />}
       {local && <PairSection reachable={system.listening_on_lan} />}
@@ -38,16 +40,16 @@ export function SettingsPage() {
       <FestivalSection />
       <SoundSection />
       {system.downloads && <StreamingSection />}
-      {offlineSupported && <OfflineSection />}
+      {offlineSupported && !visitor && <OfflineSection />}
       <ShortcutsSection />
       <section className="section">
         <h2>About</h2>
         <dl className="kv">
           <dt>Version</dt><dd>{system.version} <button className="pillLink" type="button" onClick={() => useWhatsNew.getState().show()}><Icon name="sparkles" />What's new</button></dd>
-          <dt>Running as</dt><dd>{system.mode === "desktop" ? "Windows app" : "Server"}</dd>
-          <dt>This device</dt><dd>{system.access === "device" ? "Connected device" : "The station itself"}</dd>
+          <dt>Running as</dt><dd>{visitor ? "Web app" : system.mode === "desktop" ? "Windows app" : "Server"}</dd>
+          {!visitor && <><dt>This device</dt><dd>{system.access === "device" ? "Connected device" : "The station itself"}</dd></>}
           {system.media_dir && <><dt>Songs are saved in</dt><dd>{system.media_dir}</dd></>}
-          <dt>8D versions</dt><dd>{system.ffmpeg ? "Available" : "Need FFmpeg installed"}</dd>
+          {!visitor && <><dt>8D versions</dt><dd>{system.ffmpeg ? "Available" : "Need FFmpeg installed"}</dd></>}
           <dt>Source code</dt><dd><a className="pillLink" href={`https://github.com/${system.github_repo}`} target="_blank" rel="noreferrer">
             <Icon name="github" />{system.github_repo}</a></dd>
         </dl>

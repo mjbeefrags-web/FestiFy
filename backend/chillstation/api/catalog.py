@@ -11,9 +11,10 @@ from .. import present
 from ..models import Track
 from ..schemas import ArtistOut, CatalogAlbumDetail, CatalogSearchOut, LinkOut
 from ..services import catalog
-from .deps import access, get_db
+from .deps import access, get_db, guests
+from .system import pace
 
-router = APIRouter(prefix="/catalog", dependencies=[Depends(access)], tags=["catalog"])
+router = APIRouter(prefix="/catalog", dependencies=[Depends(access), Depends(pace)], tags=["catalog"])
 
 
 def _owned(session: Session) -> set[str]:
@@ -21,6 +22,7 @@ def _owned(session: Session) -> set[str]:
 
 
 @router.get("/search", response_model=CatalogSearchOut)
+@guests
 def search(q: str = Query(min_length=1, max_length=500), session: Session = Depends(get_db)):
     q = q.strip()
     try:
@@ -44,6 +46,7 @@ def search(q: str = Query(min_length=1, max_length=500), session: Session = Depe
 
 
 @router.get("/albums/{key}", response_model=CatalogAlbumDetail)
+@guests
 def album(key: str, session: Session = Depends(get_db)):
     try:
         data = copy.deepcopy(catalog.album_details(key))
@@ -57,6 +60,7 @@ def album(key: str, session: Session = Depends(get_db)):
 
 
 @router.get("/artist", response_model=ArtistOut)
+@guests
 def artist(name: str = Query(min_length=1, max_length=200), session: Session = Depends(get_db)):
     """An artist: the songs of theirs you have, and the ten the public services play most."""
     error = ""

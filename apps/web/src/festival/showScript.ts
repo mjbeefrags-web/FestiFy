@@ -2,6 +2,7 @@
  * Show scripts for songs: fetched from the station if another device already analysed
  * the song, otherwise decoded + analysed here (in a worker) and saved back for everyone.
  */
+import { visiting } from "../api/client";
 import type { Playable } from "../player/store";
 import { ANALYSIS_RATE, SHOW_VERSION, type ShowScript } from "./analysis/analyze";
 import { byteLimit, readUpTo } from "./songSize";
@@ -48,7 +49,7 @@ export function showScriptIfReady(track: Playable): ShowScript | null | undefine
 
 async function load(track: Playable): Promise<ShowScript | null> {
   const key = keyOf(track);
-  if (track.id != null) {
+  if (track.id != null && !visiting()) {
     const saved = await fetch(`/api/v1/shows/${track.id}`, { credentials: "same-origin" }).catch(() => null);
     if (saved?.ok) {
       const script = (await saved.json()) as ShowScript;
@@ -57,7 +58,7 @@ async function load(track: Playable): Promise<ShowScript | null> {
   }
   const script = await (queue = queue.then(() => analyseSong(track), () => analyseSong(track))) as ShowScript | null;
   ready.set(key, script);
-  if (script && track.id != null) {
+  if (script && track.id != null && !visiting()) {
     void fetch(`/api/v1/shows/${track.id}`, {
       method: "PUT", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify(script),
     }).catch(() => undefined);

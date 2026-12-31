@@ -10,12 +10,13 @@ import { DreamCard } from "../components/DreamCard";
 import { Tonight } from "../components/Tonight";
 import { AlbumCard, LikedCard, PlaylistCard, Tiles, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
+import { AddSongs, useVisitor } from "../components/Visitor";
 import { playTracks } from "../lib/actions";
 import { greeting } from "../lib/format";
 
 export function HomePage() {
   const { data, isLoading, error } = useHome();
-  const { data: rec } = useRecommend();
+  const { data: rec } = useRecommend(), visitor = useVisitor();
   const faces = useMemo(() => new Map((rec?.stations ?? []).map((s) => [s.artist, s.art[0]])), [rec]);
   if (isLoading) return <Loading />;
   if (error || !data) return <Notice title="Couldn't load your music">{error?.message}</Notice>;
@@ -30,8 +31,12 @@ export function HomePage() {
     <div className="page homePage">
       <header className="homeHead">
         <h1 className="display">{greeting()}</h1>
-        {nothing && <p className="lede">Your station is empty. Search any song on Spotify or Apple Music and download it for free.</p>}
-        {nothing && <Link className="btn primary big" to="/search"><Icon name="search" />Find something to play</Link>}
+        {nothing && visitor && <>
+          <p className="lede">Add songs from this device and stand in the crowd while they play. They stay in this browser and are never uploaded.</p>
+          <div className="festActions"><AddSongs /><Link className="btn ghost big" to="/search"><Icon name="search" />Search for a clip</Link></div>
+        </>}
+        {nothing && !visitor && <p className="lede">Your station is empty. Search any song on Spotify or Apple Music and download it for free.</p>}
+        {nothing && !visitor && <Link className="btn primary big" to="/search"><Icon name="search" />Find something to play</Link>}
       </header>
 
       {starter && starter.total > 0 && starter.done + starter.failed < starter.total && (
@@ -129,7 +134,7 @@ export function HomePage() {
         </section>
       )}
 
-      {nothing && !starter && (
+      {nothing && !starter && !visitor && (
         <section className="shelf">
           <Empty title="Nothing here yet" action={<Link className="btn ghost" to="/settings">Add a music folder</Link>}>
             Already have music files? Drop them anywhere on this page, or point Festi at a folder.

@@ -4,6 +4,7 @@ import { useLibrary } from "../api/hooks";
 import { openFestival, warmFestival } from "../festival/prefs";
 import { playTracks } from "../lib/actions";
 import { coverAt } from "../lib/cover";
+import { plural } from "../lib/format";
 import { lineup } from "../lib/lineup";
 import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
@@ -25,7 +26,7 @@ export function Tonight() {
       <div className="tonightSky" aria-hidden="true">{art && <img src={coverAt(art, 96)} alt="" />}</div>
       <div className="tonightText">
         <h2>{current ? current.title : top.name}</h2>
-        <p>{current ? current.artist ? `${current.artist} is on stage. Get in the pit.` : "It's on right now. Get in the pit." : `${top.songs.length} songs, one night, and you're in the front row.`}</p>
+        <p>{current ? current.artist ? `${current.artist} is on stage. Get in the pit.` : "It's on right now. Get in the pit." : `${plural(top.songs.length, "song")}, one night, and you're in the front row.`}</p>
         <div className="tonightGo">
           <button className="btn primary big" type="button" onPointerEnter={warmFestival} onFocus={warmFestival} onClick={go}><Icon name="tent" />Walk in</button>
           <Link className="btn ghost big" to="/festival">See the line-up</Link>

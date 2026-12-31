@@ -36,13 +36,13 @@ export function CatalogAlbumPage() {
           </button>
         )}
         {dream && <EnterArt art={album.artwork} list={() => album.tracks.flatMap((t) => playableOf(t, full) ?? [])} />}
-        <button className={`btn big ${first ? "ghost" : "primary"}`} type="button" disabled={!missing.length}
+        {full && <><button className={`btn big ${first ? "ghost" : "primary"}`} type="button" disabled={!missing.length}
           onClick={() => void startDownload(missing, { playlistName: album.title })}>
           <Icon name={missing.length ? "download" : "check"} />
           {busy ? `Downloading ${plural(busy, "song")}` : missing.length === album.tracks.length ? "Download album"
             : missing.length ? `Download ${plural(missing.length, "missing song")}` : "In your library"}
         </button>
-        <DownloadOptions />
+        <DownloadOptions /></>}
       </div>
       <CatalogRows songs={album.tracks} showAlbum={false} numbered label={album.title} />
       <p className="fineprint">{full ? "Songs play in full without downloading. Download the ones you want to keep. Both come from free sources such as YouTube."

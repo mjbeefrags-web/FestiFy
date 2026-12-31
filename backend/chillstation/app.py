@@ -33,7 +33,7 @@ from .api import (
 from .api.deps import get_ctx, get_db
 from .config import Settings
 from .context import Context
-from .security import device_name, new_device
+from .security import caller, device_name, new_device
 
 log = logging.getLogger("chillstation")
 
@@ -56,10 +56,22 @@ class Compress:
         await (self.squeezed if text and not ranged else self.plain)(scope, receive, send)
 
 
+#: What a page of the public web app may load. Songs and covers come from the catalogues' own servers.
+PUBLIC_HEADERS = {
+    "Strict-Transport-Security": "max-age=31536000",
+    "Content-Security-Policy": "; ".join((
+        "default-src 'self'", "script-src 'self'", "worker-src 'self' blob:", "style-src 'self' 'unsafe-inline'",
+        "font-src 'self' data:", "img-src 'self' data: blob: https:", "media-src 'self' blob: https:",
+        "connect-src 'self' blob: data: https:", "object-src 'none'", "base-uri 'none'", "form-action 'self'",
+        "frame-ancestors 'none'")),
+}
+
+
 class SecurityHeaders(BaseHTTPMiddleware):
-    def __init__(self, app, origins: list[str]):
+    def __init__(self, app, origins: list[str], public: bool = False):
         super().__init__(app)
         self.origins = set(origins)
+        self.always = PUBLIC_HEADERS if public else {}
 
     async def dispatch(self, request: Request, call_next):
         origin = request.headers.get("origin", "").rstrip("/")
@@ -78,6 +90,8 @@ class SecurityHeaders(BaseHTTPMiddleware):
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("Referrer-Policy", "same-origin")
         response.headers.setdefault("X-Frame-Options", "DENY")
+        for name, value in self.always.items():
+            response.headers.setdefault(name, value)
         return response
 
 
@@ -110,7 +124,7 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
         ctx.events.bind(asyncio.get_running_loop())
         if start:
             await run_in_threadpool(ctx.startup)
-            if not settings.trust_local and not settings.password:
+            if not (settings.trust_local or settings.password or settings.public):
                 code = ctx.pairing.create(ttl=3600, name="Owner")
                 base = settings.public_url or f"http://<this-server>:{settings.port}"
                 log.warning("First visit? Open %s/pair?code=%s within an hour to unlock Festi "
@@ -119,10 +133,11 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
         ctx.shutdown()
 
     app = FastAPI(title="Festi", version=__version__, lifespan=lifespan,
-                  docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json",
+                  docs_url=None if settings.public else "/api/docs", redoc_url=None,
+                  openapi_url=None if settings.public else "/api/openapi.json",
                   description="Your music library, downloader and player.")
     app.state.ctx = ctx
-    app.add_middleware(SecurityHeaders, origins=settings.allowed_origins)
+    app.add_middleware(SecurityHeaders, origins=settings.allowed_origins, public=settings.public)
     app.add_middleware(Compress)
 
     api = APIRouter(prefix="/api/v1")
@@ -135,7 +150,7 @@ def create_app(settings: Settings | None = None, start: bool = True) -> FastAPI:
 
     @app.get("/pair", include_in_schema=False)
     def pair(code: str, request: Request, session: Session = Depends(get_db)):
-        system.throttle(f"pair:{request.client.host if request.client else ''}", 20, 600)
+        system.throttle(f"pair:{caller(request, settings.public)}", 20, 600)
         if not get_ctx(request).pairing.redeem(code):
             return _page("Code expired", "<h1>That code has expired</h1><p>Codes work once, for five minutes. "
                          "On your computer, open Festi ▸ Settings ▸ Connect a phone and scan the new "

@@ -10,7 +10,7 @@ import { seedOf } from "../festival/setlist";
 import { showScriptFor, showScriptIfReady } from "../festival/showScript";
 import { closeDesk, openDesk, setMixer } from "../player/engine";
 import { type Playable, upcoming, usePlayer } from "../player/store";
-import { api } from "../api/client";
+import { api, visiting } from "../api/client";
 import { keys, queryClient } from "../api/hooks";
 import { type AlbumNight, albumNight } from "./album";
 import { buildShow, type Edit, isEdit } from "./book";
@@ -48,7 +48,7 @@ export const useBook = create<Book>((set, get) => ({
     const edits = { ...get().edits };
     if (edit) edits[id] = edit; else delete edits[id];
     set({ edits });
-    const res = await fetch(`/api/v1/shows/${id}/plan`, {
+    const res = visiting() ? null : await fetch(`/api/v1/shows/${id}/plan`, {
       method: edit ? "PUT" : "DELETE", credentials: "same-origin",
       ...(edit && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(edit) }),
     }).catch(() => null);
@@ -65,7 +65,7 @@ let loading: Promise<void> | null = null;
 export function loadBook(): Promise<void> {
   return (loading ??= (async () => {
     const library = queryClient.fetchQuery({ queryKey: keys.library, queryFn: api.library, staleTime: 60_000 }).catch(() => null); // so every song knows its moves
-    const res = await fetch("/api/v1/shows/plans", { credentials: "same-origin" }).catch(() => null);
+    const res = visiting() ? null : await fetch("/api/v1/shows/plans", { credentials: "same-origin" }).catch(() => null);
     const saved: Record<string, unknown> = res?.ok ? await res.json().catch(() => ({})) : {};
     const all = { ...read<Record<string, unknown>>(LOCAL, {}), ...saved };
     useBook.setState({ edits: Object.fromEntries(Object.entries(all).filter((e): e is [string, Edit] => isEdit(e[1]))), ready: true });

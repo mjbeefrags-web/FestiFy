@@ -8,7 +8,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PACKAGE_DIR = Path(__file__).resolve().parent
@@ -50,6 +50,10 @@ class Settings(BaseSettings):
     password: str | None = None
     public_url: str | None = None  # e.g. https://music.example.com when behind a proxy
 
+    # A web app anybody may open: visitors search and play previews, and keep their own songs in their own
+    # browser (see api/deps.py for all they may ask). Nothing is downloaded and nobody is trusted by address.
+    public: bool = False
+
     starter: bool = True
     workers: int = 2
     # "node:C:\\path\\to\\node.exe" or "deno". The Windows app passes its own bundled runtime.
@@ -87,6 +91,12 @@ class Settings(BaseSettings):
             if url.startswith(prefix):
                 return "postgresql+psycopg://" + url[len(prefix):]
         return url
+
+    @model_validator(mode="after")
+    def _public_is_safe(self) -> Settings:
+        if self.public:
+            self.downloads = self.starter = self.trust_local = False
+        return self
 
     @property
     def is_sqlite(self) -> bool:

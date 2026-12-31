@@ -4,6 +4,7 @@ import { useLibrary } from "../api/hooks";
 import { Icon } from "../components/Icon";
 import { AlbumCard, LikedCard, PlaylistCard, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
+import { AddSongs, useVisitor } from "../components/Visitor";
 import { newPlaylist } from "../lib/actions";
 
 type View = "all" | "playlists" | "albums" | "songs";
@@ -11,7 +12,7 @@ type Sort = "recent" | "name" | "artist";
 
 export function LibraryPage() {
   const { data, isLoading, error } = useLibrary();
-  const [params, setParams] = useSearchParams();
+  const [params, setParams] = useSearchParams(), visitor = useVisitor();
   const view = (params.get("view") as View) || "all";
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
@@ -48,7 +49,10 @@ export function LibraryPage() {
     <div className="page">
       <header className="pageHead split">
         <h1 className="display">Your library</h1>
-        <button className="btn ghost" type="button" onClick={() => void newPlaylist()}><Icon name="plus" />New playlist</button>
+        <div className="festActions">
+          {visitor && <AddSongs className="btn primary" />}
+          <button className="btn ghost" type="button" onClick={() => void newPlaylist()}><Icon name="plus" />New playlist</button>
+        </div>
       </header>
       <div className="libraryBar">
         <div className="chips" role="tablist" aria-label="Show">
@@ -77,7 +81,7 @@ export function LibraryPage() {
 
       {view === "songs" ? (
         songs.length ? <TrackList tracks={songs} label="Your library" url="/library?view=songs" head />
-          : <Empty title={f ? "No songs match" : "No songs yet"}>Search for something and download it.</Empty>
+          : <Empty title={f ? "No songs match" : "No songs yet"}>{visitor ? "Add some from this device." : "Search for something and download it."}</Empty>
       ) : (
         <div className="cards">
           {view !== "albums" && !f && <LikedCard count={data.liked_count} />}

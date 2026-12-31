@@ -58,14 +58,14 @@ export function WhatsNew() {
 
   // Auto-open once on the first launch of a version that has a tour.
   useEffect(() => {
-    if (!system?.version) return;
+    if (!system?.version || system.access === "guest") return; // it is about updates, and a visitor has none
     const seen = localStorage.getItem(SEEN_KEY);
     // Any version at or past the tour's (2.1.1 still shows the 2.1.0 tour to someone who skipped 2.1.0).
     if (atLeast(system.version, WHATS_NEW.version) && seen !== WHATS_NEW.version) {
       const t = setTimeout(() => useWhatsNew.getState().show(), 1500);
       return () => clearTimeout(t);
     }
-  }, [system?.version]);
+  }, [system?.version, system?.access]);
 
   return open ? <Tour /> : null;
 }

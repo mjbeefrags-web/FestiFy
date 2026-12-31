@@ -15,8 +15,8 @@ from .. import __version__
 from ..context import Context
 from ..models import Device
 from ..schemas import DeviceOut, LoginIn, PairingOut, SystemOut
-from ..security import COOKIE, COOKIE_MAX_AGE, device_name, lan_addresses, new_device
-from .deps import access, get_ctx, get_db, get_or_404
+from ..security import COOKIE, COOKIE_MAX_AGE, caller, device_name, lan_addresses, new_device
+from .deps import access, get_ctx, get_db, get_or_404, guests
 
 public = APIRouter(tags=["system"])
 router = APIRouter(dependencies=[Depends(access)], tags=["system"])
@@ -24,14 +24,27 @@ router = APIRouter(dependencies=[Depends(access)], tags=["system"])
 _attempts: dict[str, deque] = defaultdict(deque)
 
 
+REMEMBERED = 5000  # callers counted at once; a public address meets a lot of strangers
+
+
 def throttle(key: str, limit: int, window: float) -> None:
     now = time.monotonic()
+    if len(_attempts) > REMEMBERED:
+        for old in sorted(_attempts, key=lambda k: _attempts[k][-1] if _attempts[k] else 0)[:REMEMBERED // 4]:
+            _attempts.pop(old, None)
     hits = _attempts[key]
     while hits and hits[0] < now - window:
         hits.popleft()
     if len(hits) >= limit:
         raise HTTPException(429, "Too many tries. Wait a few minutes and try again.")
     hits.append(now)
+
+
+def pace(request: Request, how: str = Depends(access), ctx: Context = Depends(get_ctx)) -> None:
+    """Visitors share the free catalogues: so many questions a minute each, and so many between them."""
+    if how == "guest":
+        throttle(f"ask:{caller(request, ctx.settings.public)}", 60, 60)
+        throttle("ask:everybody", 900, 60)
 
 
 def set_device_cookie(response: Response, request: Request, token: str) -> None:
@@ -55,7 +68,7 @@ def health(ctx: Context = Depends(get_ctx)):
 @public.post("/auth/login")
 def login(body: LoginIn, request: Request, response: Response, session: Session = Depends(get_db),
           ctx: Context = Depends(get_ctx)):
-    throttle(f"login:{request.client.host if request.client else ''}", 10, 600)
+    throttle(f"login:{caller(request, ctx.settings.public)}", 10, 600)
     expected = ctx.settings.password
     if not expected or not secrets.compare_digest(body.password.encode(), expected.encode()):
         raise HTTPException(401, "That password isn't right.")
@@ -65,11 +78,13 @@ def login(body: LoginIn, request: Request, response: Response, session: Session 
 
 
 @router.get("/system", response_model=SystemOut)
+@guests
 def system(request: Request, how: str = Depends(access), ctx: Context = Depends(get_ctx)):
     s = ctx.settings
     return SystemOut(
         version=__version__, mode=s.mode, access=how, auth=s.auth, password_login=bool(s.password),
-        lan_urls=lan_urls(ctx), listening_on_lan=s.host not in ("127.0.0.1", "localhost", "::1"),
+        lan_urls=[] if how == "guest" else lan_urls(ctx),
+        listening_on_lan=s.host not in ("127.0.0.1", "localhost", "::1"),
         media_dir=str(s.media_root) if how in ("local", "open") else None, ffmpeg=bool(s.ffmpeg),
         starter=s.starter, feedback=s.feedback, downloads=s.downloads, github_repo=s.github_repo,
     )
