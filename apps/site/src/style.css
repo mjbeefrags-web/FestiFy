@@ -82,7 +82,9 @@ body.isInside .hero::after, body.isInside .heroCopy, body.isInside .heroShot { d
 .intro { margin-top: 16px; max-width: 40em; color: var(--fog); font-size: 1.1875rem; }
 .block > .small { margin-top: 22px; max-width: 52em; }
 
-.station { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px clamp(28px, 6vw, 90px); align-items: end; }
+.station { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px clamp(28px, 6vw, 90px); align-items: start; }
+.openApp { margin-top: 28px; }
+.openApp .small { margin-top: 12px; }
 .stationForm label { font-weight: 700; }
 .stationRow { display: flex; gap: 10px; margin: 8px 0 10px; }
 .stationRow input {
@@ -171,7 +173,7 @@ pre { margin: 14px 0 12px; padding: 18px; overflow-x: auto; background: #10122a;
 
 .ideaForm ::placeholder { color: var(--fog-2); opacity: 1; }
 details { border-top: 1px solid var(--haze); }
-.stationForm details { margin-top: 14px; }
+.stationRow + .small + details { margin-top: 14px; }
 summary { cursor: pointer; padding: 16px 0; font-weight: 700; }
 .faq summary { font-size: 1.1875rem; }
 details p { color: var(--fog); max-width: 46em; padding-bottom: 16px; }

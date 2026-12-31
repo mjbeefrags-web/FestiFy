@@ -1,5 +1,5 @@
 import "./style.css";
-import { stationUrl } from "./station";
+import { stationUrl, webApp } from "./station";
 
 const REPO = (import.meta.env.VITE_GITHUB_REPO as string | undefined) || "mjbeefrags-web/FestiFy";
 /** Optional: a public station this copy of the site belongs to. */
@@ -48,16 +48,25 @@ if (get && mine) {
   get.textContent = "Put it on your iPhone";
 }
 
-// ------------------------------------------------------------------ open your station
+// ------------------------------------------------------------------ the web app
 const STATION = "festi.station";
-const stationForm = $<HTMLFormElement>("#station-form")!;
+const stationForm = $<HTMLFormElement>("#station")!;
 const address = $<HTMLInputElement>("#station-address")!;
 const stationNote = $<HTMLElement>("#station-note")!;
-const known = servedByStation ? `${location.origin}/app/` : localStorage.getItem(STATION) ?? WEB_APP;
-if (known) {
-  address.value = known.replace(/^http:\/\//, "").replace(/\/app\/$/, "");
-  const open = $<HTMLAnchorElement>('.top a[href="#station"]');
-  if (open) { open.href = known; open.classList.add("isKnown"); }
+const saved = localStorage.getItem(STATION);
+const app = webApp({ served: servedByStation ? location.origin : null, saved, hosted: WEB_APP, phone: iphone || mine === "android" });
+const openApp = $<HTMLElement>("[data-open-app]")!;
+if (app) {
+  link("[data-web-app]", app.href);
+  $("[data-web-app-where]")!.textContent = app.where === "this computer"
+    ? "Opens the Festi on this computer. If the page doesn't load, start Festi first."
+    : `Opens your Festi at ${app.where}.`;
+}
+openApp.hidden = !app;
+if (app) stationForm.querySelector(".btn")!.classList.replace("primary", "ghost"); // one main button at a time
+if (saved || servedByStation) {
+  address.value = app!.href.replace(/^http:\/\//, "").replace(/\/app\/$/, "");
+  $('.top a[href="#web-app"]')?.classList.add("isKnown");
 }
 stationForm.addEventListener("submit", (e) => {
   e.preventDefault();

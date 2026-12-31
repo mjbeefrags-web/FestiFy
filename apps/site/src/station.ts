@@ -19,3 +19,18 @@ export function stationUrl(typed: string): string | null {
 function atHome(host: string): boolean {
   return /^[\d.]+$/.test(host) || host.startsWith("[") || !host.includes(".") || /\.(local|lan|home|internal)$/i.test(host);
 }
+
+/** Where the desktop app serves the web app on its own computer. */
+const HERE = "http://127.0.0.1:8765/app/";
+
+/**
+ * Where "Open the web app" goes, and what to call that place. The station that served this page first, then the one this
+ * browser opened before, then a public one. After that a computer tries the Festi running on it; a phone has none, so null.
+ */
+export function webApp(from: { served: string | null; saved: string | null; hosted: string | null; phone: boolean }): { href: string; where: string } | null {
+  for (const address of [from.served, from.saved, from.hosted]) {
+    const href = address && stationUrl(address);
+    if (href) return { href, where: new URL(href).host };
+  }
+  return from.phone ? null : { href: HERE, where: "this computer" };
+}

@@ -27,7 +27,7 @@
       Festi
     </a>
     <nav aria-label="Sections">
-      <a href="#station">Open your station</a>
+      <a href="#web-app">Web app</a>
       <a href="#download">Downloads</a>
       <a class="wide" href="#how">How it works</a>
       <a class="wide" href="#ideas">Ideas</a>
@@ -61,13 +61,17 @@
       <div class="roomStick" hidden aria-hidden="true"><i></i></div>
     </section>
 
-    <section class="block station" id="station" aria-labelledby="station-title">
+    <section class="block station" id="web-app" aria-labelledby="web-app-title">
       <div>
-        <h2 id="station-title">Open your station</h2>
-        <p class="intro">Festi already running at home? Type its address and your whole library opens right here, on this phone or any browser.</p>
+        <h2 id="web-app-title">Festi in your browser</h2>
+        <p class="intro">The whole app in a tab: your library, search and downloads, the festival and Dreams. It comes from the computer that keeps your music, so Festi has to be running there.</p>
+        <div class="openApp" data-open-app hidden>
+          <a class="btn primary big" data-web-app href="#web-app">Open the web app</a>
+          <p class="small" data-web-app-where></p>
+        </div>
       </div>
-      <form class="stationForm" id="station-form" novalidate>
-        <label for="station-address">Your station's address</label>
+      <form class="stationForm" id="station" novalidate>
+        <label for="station-address">On your phone or another computer, type your station's address</label>
         <div class="stationRow">
           <input id="station-address" name="address" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="192.168.1.20 or music.example.com" aria-describedby="station-note">
           <button class="btn primary" type="submit">Open</button>
@@ -77,6 +81,10 @@
           <summary>Where do I find the address?</summary>
           <p>In Festi on your computer, open Settings and choose Connect a phone. The address is next to the QR code. On the same Wi-Fi you can also scan that code with your camera, which pairs the phone at the same time.</p>
           <p>Away from home, use the web address you set up with the <a data-remote href="#">free tunnel guide</a>.</p>
+        </details>
+        <details>
+          <summary>No Festi running anywhere yet?</summary>
+          <p>Get it for <a href="#download">your computer</a>, or keep it open day and night <a href="#self-host">on a server</a>. Both come with the web app.</p>
         </details>
       </form>
     </section>
