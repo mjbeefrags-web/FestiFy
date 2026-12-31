@@ -79,6 +79,7 @@ export async function request<T>(path: string, init: RequestInit & { json?: unkn
 }
 
 async function ask<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  if (__FESTI_ALONE__) return (await import("../visitor/alone")).askAlone(path).catch((e: Error & { status?: number }) => { throw new ApiError(e.status ?? 502, e.message); }) as Promise<T>;
   const { json, headers, ...rest } = init;
   let response: Response;
   try {

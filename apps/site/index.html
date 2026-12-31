@@ -45,6 +45,7 @@
         <p class="lede">Festi keeps your music library on a computer you own and plays it on every device. Then it puts you in the pit for it.</p>
         <div class="ctas">
           <button class="btn primary big" type="button" data-walk-in>Walk in</button>
+          <a class="btn ghost big" data-web-app data-hero-app href="#web-app" hidden>Open the web app</a>
           <a class="btn ghost big" data-main-download href="#download">Get Festi</a>
         </div>
         <p class="small" data-walk-note>Runs here in your browser with a demo song. It has sound.</p>
@@ -64,14 +65,14 @@
     <section class="block station" id="web-app" aria-labelledby="web-app-title">
       <div>
         <h2 id="web-app-title">Festi in your browser</h2>
-        <p class="intro">The whole app in a tab: your library, search and downloads, the festival and Dreams. It comes from the computer that keeps your music, so Festi has to be running there.</p>
+        <p class="intro">Open it and you're in. Search any song and hear 30 seconds, walk into the festival, or fall into Dreams. Add songs from your device and they play in full. They stay in your browser and are never uploaded.</p>
         <div class="openApp" data-open-app hidden>
           <a class="btn primary big" data-web-app href="#web-app">Open the web app</a>
           <p class="small" data-web-app-where></p>
         </div>
       </div>
       <form class="stationForm" id="station" novalidate>
-        <label for="station-address">On your phone or another computer, type your station's address</label>
+        <label for="station-address">Already run Festi at home? Type its address to open your own library</label>
         <div class="stationRow">
           <input id="station-address" name="address" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" placeholder="192.168.1.20 or music.example.com" aria-describedby="station-note">
           <button class="btn primary" type="submit">Open</button>
@@ -229,7 +230,7 @@ python -m chillstation serve --open</code></pre>
       </details>
       <details>
         <summary>Can I use it without installing anything?</summary>
-        <p>You can walk around the festival on this page. Your own library needs one computer that runs Festi and keeps the files. Every other device only needs a browser.</p>
+        <p>Yes. <a data-web-app href="#web-app">The web app</a> opens in any browser, with search, 30-second clips, the festival and any songs you add from your device. For whole songs from search, and one library on all your devices, one computer has to run Festi.</p>
       </details>
       <details>
         <summary>Where do the songs come from?</summary>

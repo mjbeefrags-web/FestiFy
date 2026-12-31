@@ -52,6 +52,11 @@ one-hour pairing link in its logs — open it once to unlock the browser.
 
 ### A public web app, open to anybody
 
+**You already have one.** The website (section 3) carries the whole app at `https://<owner>.github.io/<repo>/app/`, with no
+server behind it: the visitor's browser asks Apple's catalog and LRCLIB itself (`apps/web/src/visitor/alone.ts`), and
+their songs stay in that browser. It costs nothing and never sleeps. What follows is the same app with a server of yours
+behind it, which adds Deezer results and Spotify links.
+
 `deploy/web-app.Dockerfile` builds a smaller image for an address you hand out to strangers. It sets `CHILL_PUBLIC=true`:
 
 - Anybody can search, hear 30-second clips, walk into the festival and open Dreams, without pairing.
@@ -71,7 +76,7 @@ one-hour pairing link in its logs — open it once to unlock the browser.
 | `CHILL_PUBLIC_URL` | the address Railway gives you |
 
 It needs no database or disk: nothing on the server is worth keeping. The first visit after a quiet spell takes a few
-seconds while it wakes. Put the address, with `/app/` at the end, in the website's `WEB_APP_URL` below.
+seconds while it wakes.
 
 Only run `CHILL_PUBLIC` behind a proxy that sets `X-Real-IP` itself, as Railway does. That header is how visitors are told apart.
 
@@ -84,10 +89,9 @@ Only run `CHILL_PUBLIC` behind a proxy that sets `X-Real-IP` itself, as Railway 
 2. Settings → Secrets and variables → Actions → **Variables**:
    | Variable | Value |
    |----------|-------|
-   | `WEB_APP_URL` | `https://your-app.onrender.com/app/` |
    | `FEEDBACK_API` | `https://your-app.onrender.com/api/v1/suggestions` (optional, powers the live idea board) |
 3. Push to `main` (or run the workflow). The site builds with `SITE_BASE=/<repo>/`
-   and deploys. The Download/Use-the-web-app buttons point at your station.
+   and deploys, with the web app inside it at `app/`.
 
 ---
 

@@ -35,7 +35,7 @@ export function DreamPage() {
           ) : (
             <><p className="dreamNote">You need the album to go in. Find it, and the cover opens.</p><Link className="btn primary big" to="/search?q=Travis%20Scott%20Rodeo"><Icon name="search" />Find Rodeo</Link></>
           )}
-          {list.length > 0 && <p className="dreamNote">{clips ? "Songs play as 30-second clips on this station, so the worlds go by quickly." : missing ? `${plural(missing, "song")} from the album ${missing === 1 ? "isn't" : "aren't"} in your library yet. The dream goes round ${missing === 1 ? "it" : "them"}.` : "About 75 minutes from end to end. Headphones, and a dark room."}</p>}
+          {list.length > 0 && <p className="dreamNote">{clips ? "Songs play as 30-second clips here, so the worlds go by quickly." : missing ? `${plural(missing, "song")} from the album ${missing === 1 ? "isn't" : "aren't"} in your library yet. The dream goes round ${missing === 1 ? "it" : "them"}.` : "About 75 minutes from end to end. Headphones, and a dark room."}</p>}
           {list.length > 0 && (
             <label className="dreamAge">
               <span className="switch"><input type="checkbox" role="switch" checked={vice} aria-describedby="age" onChange={(e) => { const on = e.target.checked; if (!on || window.confirm("This adds needles, powder and the words as they were sung. It also turns on the 18+ scenes in the festival. Only turn it on if everybody watching is 18 or over. Turn it on?")) prefs({ vice: on }); }} /><span aria-hidden="true" /></span>

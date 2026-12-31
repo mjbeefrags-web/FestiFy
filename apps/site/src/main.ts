@@ -54,18 +54,21 @@ const stationForm = $<HTMLFormElement>("#station")!;
 const address = $<HTMLInputElement>("#station-address")!;
 const stationNote = $<HTMLElement>("#station-note")!;
 const saved = localStorage.getItem(STATION);
-const app = webApp({ served: servedByStation ? location.origin : null, saved, hosted: WEB_APP, phone: iphone || mine === "android" });
+const anybody = servedByStation ? null : WEB_APP; // for anybody, with nothing to install: it goes first
+const app = anybody ? { href: anybody, where: "" } : webApp({ served: servedByStation ? location.origin : null, saved, hosted: null, phone: iphone || mine === "android" });
 const openApp = $<HTMLElement>("[data-open-app]")!;
 if (app) {
   link("[data-web-app]", app.href);
-  $("[data-web-app-where]")!.textContent = app.where === "this computer"
+  $("[data-web-app-where]")!.textContent = anybody ? "Free, no account, nothing to install."
+    : app.where === "this computer"
     ? "Opens the Festi on this computer. If the page doesn't load, start Festi first."
     : `Opens your Festi at ${app.where}.`;
 }
 openApp.hidden = !app;
+$<HTMLElement>("[data-hero-app]")!.hidden = !anybody;
 if (app) stationForm.querySelector(".btn")!.classList.replace("primary", "ghost"); // one main button at a time
 if (saved || servedByStation) {
-  address.value = app!.href.replace(/^http:\/\//, "").replace(/\/app\/$/, "");
+  address.value = (saved ?? app!.href).replace(/^http:\/\//, "").replace(/\/app\/$/, "");
   $('.top a[href="#web-app"]')?.classList.add("isKnown");
 }
 stationForm.addEventListener("submit", (e) => {

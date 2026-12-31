@@ -8,7 +8,7 @@ const SHELL = "chill-shell-v5";
 const DATA = "chill-data-v3";
 const ART = "chill-art-v2";
 const OFFLINE = "chill-offline";
-const BASE = "/app/";
+const BASE = new URL("./", self.location).pathname; // "/app/" on a station
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll([BASE, `${BASE}manifest.webmanifest`, `${BASE}icon.svg`])).catch(() => undefined));
@@ -72,6 +72,7 @@ async function page(request) {
   try {
     const response = await fetch(request);
     if (response.ok) (await caches.open(SHELL)).put(BASE, response.clone());
+    if (response.status === 404) return (await caches.match(BASE)) || response; // a plain website has no file for every page of the app
     return response;
   } catch {
     return (await caches.match(BASE)) || new Response("Offline", { status: 503 });

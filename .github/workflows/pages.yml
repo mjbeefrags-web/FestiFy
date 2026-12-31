@@ -1,9 +1,9 @@
-# Publishes the website (apps/site) to GitHub Pages.
+# Publishes the website (apps/site) to GitHub Pages, with the web app (apps/web) in it at app/.
 name: Website
 on:
   push:
     branches: [chillstation-rebuild, main]
-    paths: [apps/site/**, apps/web/src/festival/**, .github/workflows/pages.yml]
+    paths: [apps/site/**, apps/web/**, package-lock.json, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -24,14 +24,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --workspace apps/site --ignore-scripts
+      - run: npm ci --workspace apps/site --workspace apps/web --ignore-scripts
       - run: npm run build -w apps/site
         env:
           SITE_BASE: /${{ github.event.repository.name }}/
           VITE_GITHUB_REPO: ${{ github.repository }}
-          # Optional: a public station that hosts the suggestion board and a web app for visitors.
+          # Optional: a public station that hosts the suggestion board.
           VITE_FEEDBACK_API: ${{ vars.FEEDBACK_API }}
-          VITE_WEB_APP_URL: ${{ vars.WEB_APP_URL }}
+          VITE_WEB_APP_URL: /${{ github.event.repository.name }}/app/
+      # The whole app as a plain website: no server, and visitors' own songs stay in their browsers.
+      - run: npm run typecheck -w apps/web && npm test -w apps/web && npm run build -w apps/web -- --outDir ../site/dist/app
+        env:
+          FESTI_PUBLIC: "1"
+          FESTI_ALONE: /${{ github.event.repository.name }}/app/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: apps/site/dist

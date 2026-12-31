@@ -43,12 +43,12 @@ export function ArtistPage() {
         stats={[artist.fans ? `${artist.fans.toLocaleString()} fans on Deezer` : "",
           `${plural(library.length, "song")} in your library`].filter(Boolean).join(", ")} />
       <div className="actions">
-        {full && songs.length > 0 && (
-          <button className="btn primary big" type="button" onClick={() => playTop(songs[0])}
-            onPointerEnter={() => { if (!songs[0].track) pointAt(songs[0]); }} onPointerLeave={pointAway}><Icon name="play" />Play top songs</button>
+        {(full ? songs : top).length > 0 && (
+          <button className="btn primary big" type="button" onClick={() => playTop(songs.find((s) => topPlayable(s, full)) ?? songs[0])}
+            onPointerEnter={() => { if (full && !songs[0].track) pointAt(songs[0]); }} onPointerLeave={pointAway}><Icon name="play" />{full ? "Play top songs" : "Play previews"}</button>
         )}
         {library.length > 0 && (
-          <button className={`btn big ${full && songs.length ? "ghost" : "primary"}`} type="button" onClick={() => playTracks(library, 0, { label: artist.name, url, shuffle: true })}>
+          <button className={`btn big ${(full ? songs : top).length ? "ghost" : "primary"}`} type="button" onClick={() => playTracks(library, 0, { label: artist.name, url, shuffle: true })}>
             <Icon name="shuffle" />Shuffle your songs
           </button>
         )}

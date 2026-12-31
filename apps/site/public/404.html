@@ -5,5 +5,7 @@
 // On GitHub the site lives at /<project>/, on somebody's own station at /. Links from here have to work from any depth.
 var home = location.hostname.endsWith("github.io") ? "/" + location.pathname.split("/")[1] + "/" : "/";
 document.getElementById("home").href = home; document.getElementById("get").href = home + "#download";
-if (/\/(downloads?|get|install|app-download)(\/|\.html)?$/i.test(location.pathname)) location.replace(home + "#download");
+var app = location.pathname.startsWith(home + "app/") && !/\.\w+$/.test(location.pathname) && location.pathname.slice((home + "app").length);
+if (app && app !== "/") location.replace(home + "app/?at=" + encodeURIComponent(app + location.search));
+else if (/\/(downloads?|get|install|app-download)(\/|\.html)?$/i.test(location.pathname)) location.replace(home + "#download");
 </script></body></html>

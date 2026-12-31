@@ -31,7 +31,7 @@ export function registerServiceWorker(): void {
     return;
   }
   addEventListener("load", () => {
-    void navigator.serviceWorker.register("/app/sw.js", { scope: "/app/" }).catch(() => undefined);
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => undefined);
     void navigator.storage?.persist?.();
     void refresh();
   });

@@ -54,11 +54,11 @@ function SearchHome() {
     <div className="page">
       <header className="pageHead">
         <h1 className="display">Search</h1>
-        <p className="lede">Find any song on Spotify, Apple Music or Deezer. {full ? "Download it and it's yours on every device, free." : "Here you can hear 30 seconds of each."}</p>
+        <p className="lede">Find any song{full && " on Spotify, Apple Music or Deezer"}. {full ? "Download it and it's yours on every device, free." : "Here you can hear 30 seconds of each."}</p>
       </header>
       <div className="hintGrid">
         <div className="hint"><Icon name="search" /><p><strong>Search by name</strong>Songs, albums and artists from the big catalogs.</p></div>
-        <div className="hint"><Icon name="link" /><p><strong>Paste a link</strong>A Spotify or Apple Music song, album or playlist{full && ", or a YouTube video"}.</p></div>
+        <div className="hint"><Icon name="link" /><p><strong>Paste a link</strong>{full ? "A Spotify or Apple Music song, album or playlist, or a YouTube video." : "An Apple Music song or album."}</p></div>
         {full ? <div className="hint"><Icon name="download" /><p><strong>Download</strong>Festi finds a free copy and files it into the album or a playlist.</p></div>
           : <div className="hint"><Icon name="tent" /><p><strong>Walk in</strong>Play a clip, then open the full screen: the festival plays along.</p></div>}
       </div>
