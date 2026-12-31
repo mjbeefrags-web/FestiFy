@@ -83,7 +83,8 @@ class Server {
     await this.waitUntilReady(child);
   }
 
-  async waitUntilReady(child, timeoutMs = 60_000) {
+  // The first start on a slow disk, with an antivirus reading every new file, can take well over a minute.
+  async waitUntilReady(child, timeoutMs = 180_000) {
     const started = Date.now();
     while (Date.now() - started < timeoutMs) {
       if (child.exitCode !== null) throw new Error(`The server stopped while starting. See ${this.logFile}`);
@@ -95,7 +96,7 @@ class Server {
       }
       await new Promise((r) => setTimeout(r, 250));
     }
-    throw new Error(`The server didn't start within a minute. See ${this.logFile}`);
+    throw new Error(`The server didn't start within three minutes. See ${this.logFile}`);
   }
 
   stop() {

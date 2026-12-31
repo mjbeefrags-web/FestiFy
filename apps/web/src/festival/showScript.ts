@@ -4,6 +4,7 @@
  */
 import type { Playable } from "../player/store";
 import { ANALYSIS_RATE, SHOW_VERSION, type ShowScript } from "./analysis/analyze";
+import { byteLimit, readUpTo } from "./songSize";
 
 export type { ShowScript } from "./analysis/analyze";
 
@@ -28,7 +29,7 @@ function getWorker(): Worker {
 /** The cache key: library songs by id, previews by their address. */
 const keyOf = (t: Playable) => (t.id != null ? `id:${t.id}` : `src:${t.src}`);
 
-/** The song's show script, or null if it can't be analysed (e.g. a preview from another site). */
+/** The song's show script, or null if it can't be analysed (a preview from another site, a mix that is hours long). */
 export function showScriptFor(track: Playable): Promise<ShowScript | null> {
   const key = keyOf(track);
   let p = cache.get(key);
@@ -54,7 +55,7 @@ async function load(track: Playable): Promise<ShowScript | null> {
       if (script.v === SHOW_VERSION) { ready.set(key, script); return script; }
     }
   }
-  const script = await (queue = queue.then(() => analyseSong(track.src), () => analyseSong(track.src))) as ShowScript | null;
+  const script = await (queue = queue.then(() => analyseSong(track), () => analyseSong(track))) as ShowScript | null;
   ready.set(key, script);
   if (script && track.id != null) {
     void fetch(`/api/v1/shows/${track.id}`, {
@@ -64,10 +65,13 @@ async function load(track: Playable): Promise<ShowScript | null> {
   return script;
 }
 
-async function analyseSong(src: string): Promise<ShowScript | null> {
+async function analyseSong({ src, duration }: Playable): Promise<ShowScript | null> {
+  const limit = byteLimit(duration);
+  if (!limit) return null;
   const res = await fetch(src, { credentials: "same-origin" });
   if (!res.ok) return null;
-  const bytes = await res.arrayBuffer();
+  const bytes = await readUpTo(res, limit);
+  if (!bytes) return null;
   // An offline context at the analysis rate decodes *and* resamples in one step.
   const ctx = new OfflineAudioContext(1, 1, ANALYSIS_RATE);
   const audio = await ctx.decodeAudioData(bytes);

@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { useFestival } from "../festival/prefs";
+import { graphicsFailed, useFestival, useGraphics } from "../festival/prefs";
 import { setLiked } from "../lib/actions";
 import { coverAt } from "../lib/cover";
+import { needs3D, shownView, VIEWS, type View } from "../lib/views";
 import { usePlayer } from "../player/store";
 import { alive } from "../player/vibe";
+import { Boundary } from "./Boundary";
 import { Controls, sleepMenu, Timeline } from "./Dock";
 import { Icon } from "./Icon";
 import { PitControls } from "./PitControls";
@@ -12,8 +14,6 @@ import { Art } from "./tracks";
 import { openMenu } from "./ui";
 
 const Visualizer = lazy(() => import("./Visualizer"));
-type View = "festival" | "art" | "lyrics" | "visualizer";
-const VIEWS: View[] = ["festival", "art", "lyrics", "visualizer"];
 function savedView(): View {
   const v = localStorage.getItem("chill.stage") as View | null;
   return v && VIEWS.includes(v) ? v : "festival";
@@ -23,11 +23,13 @@ function savedView(): View {
 export default function Stage() {
   const current = usePlayer((s) => s.current);
   const label = usePlayer((s) => s.contextLabel);
-  const [view, setView] = useState<View>(savedView);
+  const [wanted, setView] = useState<View>(savedView);
+  const can3D = useGraphics((s) => s.ok);
+  const view = shownView(wanted, can3D);
   const [closing, setClosing] = useState(false);
   const close = () => { setClosing(true); setTimeout(() => usePlayer.getState().setStage(false), 260); };
 
-  useEffect(() => { localStorage.setItem("chill.stage", view); }, [view]);
+  useEffect(() => { localStorage.setItem("chill.stage", wanted); }, [wanted]);
   // The Festival view shows the live show behind this dialog (FestivalLayer goes full screen).
   useEffect(() => {
     useFestival.getState().setFull(view === "festival" && !closing);
@@ -44,7 +46,7 @@ export default function Stage() {
       role="dialog" aria-modal="true" aria-label="Now playing" ref={alive}>
       {view === "visualizer" && (
         <div className="stageViz" aria-hidden="true">
-          <Suspense fallback={null}><Visualizer art={current.art} /></Suspense>
+          <Boundary onError={graphicsFailed}><Suspense fallback={null}><Visualizer art={current.art} /></Suspense></Boundary>
         </div>
       )}
       <div className="stageBackdrop" aria-hidden="true">{current.art && <img src={coverAt(current.art, 96)} alt="" />}</div>
@@ -56,7 +58,8 @@ export default function Stage() {
         <div className="segmented" role="radiogroup" aria-label="Show">
           {VIEWS.map((v) => (
             <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
-              disabled={v === "lyrics" && !current.id}>
+              title={needs3D(v) && !can3D ? "This computer's graphics can't show this view" : undefined}
+              disabled={(v === "lyrics" && !current.id) || (needs3D(v) && !can3D)}>
               {{ festival: "Festival", art: "Cover", lyrics: "Lyrics", visualizer: "Visualiser" }[v]}
             </button>
           ))}

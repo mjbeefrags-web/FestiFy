@@ -8,7 +8,7 @@ import { Icon } from "../components/Icon";
 import { Empty, toast } from "../components/ui";
 import { FestivalCanvas, showNow } from "../festival/FestivalLayer";
 import type { Shot } from "../festival/festival";
-import { activeFestival, useFestival, webglAvailable } from "../festival/prefs";
+import { activeFestival, useFestival, useGraphics } from "../festival/prefs";
 import { showScriptIfReady } from "../festival/showScript";
 import { plural } from "../lib/format";
 import { audio, seek } from "../player/engine";
@@ -57,6 +57,7 @@ export default function DeskPage() {
   const [dark, setDark] = useState(false);
   const [hearing, setHearing] = useState<number | null>(null);
   const [mounted, setMounted] = useState(!full);
+  const can3D = useGraphics((s) => s.ok);
   const view = useRef<HTMLDivElement>(null), file = useRef<HTMLInputElement>(null);
 
   // only one festival may run: wait for the full-screen one to be gone before starting this one
@@ -168,7 +169,7 @@ export default function DeskPage() {
         <>
           <div className="deskRig">
             <div className="deskView" data-performing={performing || undefined} ref={view}>
-              {mounted && webglAvailable() && <FestivalCanvas className="deskCanvas" ride="watch" />}
+              {mounted && can3D && <FestivalCanvas className="deskCanvas" ride="watch" />}
               {debug && <Debug />}
               <p className="deskOn"><strong>{t?.universe ?? current.title}</strong>{plan ? ` Act ${plan.act}, ${ACTS[plan.act - 1].name.toLowerCase()}` : state === "ear" ? " This one can't be analysed, so it's played by ear" : " Listening to the song"}</p>
               <button type="button" className="iconBtn round deskFull" aria-label={performing ? "Back to the desk" : "Perform full screen"} title={performing ? "Back to the desk (F)" : "Perform full screen (F)"} onClick={() => perform(!performing)}><Icon name={performing ? "close" : "expand"} /></button>

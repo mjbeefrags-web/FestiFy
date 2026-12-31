@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router";
 import { ApiError, api } from "./api/client";
 import { invalidateLibrary, keys, queryClient, useServerEvents, useSystem } from "./api/hooks";
+import { Boundary, PageFailed } from "./components/Boundary";
 import { Dock } from "./components/Dock";
 import { Gate } from "./components/Gate";
 import { IconSprite } from "./components/Icon";
@@ -87,14 +88,14 @@ function Station() {
     <>
       <IconSprite />
       <a className="skipLink" href="#main">Skip to content</a>
-      <FestivalLayer />
+      <Boundary><FestivalLayer /></Boundary>
       <div className="shell">
         <Sidebar />
         <main id="main" ref={mainRef} className={`main ${scrolled ? "isScrolled" : ""}`} tabIndex={-1}
           onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 8)}>
           <Topbar />
           <div className="view isEntering" key={location.pathname}>
-            <Suspense fallback={<Loading />}><Routes>
+            <Boundary resetKey={location.pathname} fallback={(error, retry) => <PageFailed error={error} retry={retry} />}><Suspense fallback={<Loading />}><Routes>
               <Route path="/" element={<HomePage />} />
               <Route path="/search" element={<SearchPage />} />
               <Route path="/library" element={<LibraryPage />} />
@@ -116,15 +117,15 @@ function Station() {
               <Route path="/sound" element={<SoundPage />} />
               <Route path="/suggest" element={<SuggestPage />} />
               <Route path="*" element={<NotFound />} />
-            </Routes></Suspense>
+            </Routes></Suspense></Boundary>
           </div>
         </main>
-        {panel && <SidePanel />}
+        {panel && <Boundary resetKey={panel}><SidePanel /></Boundary>}
       </div>
       <Dock />
       <TabBar />
-      {stage && <Suspense fallback={null}><Stage /></Suspense>}
-      <DreamLayer />
+      {stage && <Boundary onError={() => usePlayer.getState().setStage(false)}><Suspense fallback={null}><Stage /></Suspense></Boundary>}
+      <Boundary resetKey={location.pathname}><DreamLayer /></Boundary>
       {!online && <div className="netBanner" role="status">You're offline. Songs saved for offline still play.</div>}
       {dragging && (
         <div className="dropZone" aria-hidden="true">
@@ -132,7 +133,7 @@ function Station() {
         </div>
       )}
       <UpdatePrompt />
-      <WhatsNew />
+      <Boundary><WhatsNew /></Boundary>
       <Menu />
       <Toasts />
       <Dialogs />

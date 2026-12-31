@@ -7,11 +7,9 @@ import { Aura } from "../components/Aura";
 import { palette } from "../lib/tint";
 import { usePlayer } from "../player/store";
 import type { Ride } from "./festival";
-import { isPhone, reduced, resolveQuality, setActiveFestival, setRecorder, useFestival, webglAvailable } from "./prefs";
+import { isPhone, reduced, resolveQuality, setActiveFestival, setRecorder, graphicsFailed, useFestival, useGraphics } from "./prefs";
 import { frameGap } from "./sharpness";
 import type { ShowState } from "./types";
-
-const canWebGL = typeof document !== "undefined" && webglAvailable();
 
 // For troubleshooting from the console: what the show thinks the music is doing right now.
 let lastState: ShowState | null = null;
@@ -24,6 +22,9 @@ if (typeof window !== "undefined") {
   };
 }
 
+/** A graphics driver that restarts gives the picture back within a second or two. After this long it isn't coming. */
+const LOST = 6000;
+
 /** Milliseconds the show stays up behind the closing player, fading. */
 const LEAVE = 600;
 
@@ -31,7 +32,8 @@ export function FestivalLayer() {
   const full = useFestival((s) => s.full);
   const quality = useFestival((s) => s.quality);
   const [up, setUp] = useState(false);
-  const inside = canWebGL && full;
+  const can3D = useGraphics((s) => s.ok);
+  const inside = can3D && full;
 
   useEffect(() => {
     if (inside) { setUp(true); return; }
@@ -48,7 +50,7 @@ export function FestivalLayer() {
   return (
     <>
       <Aura />
-      {(inside || up) && <FestivalCanvas key={quality} leaving={!inside} />}
+      {can3D && (inside || up) && <FestivalCanvas key={quality} leaving={!inside} />}
     </>
   );
 }
@@ -64,6 +66,11 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
     let disposed = false;
     let raf = 0;
     let cleanup = () => {};
+    let lostTimer = 0;
+    const lost = () => { clearTimeout(lostTimer); lostTimer = window.setTimeout(() => graphicsFailed("the graphics context was lost and didn't come back"), LOST); };
+    const back = () => clearTimeout(lostTimer);
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", back);
 
     void Promise.all([import("./festival"), import("./appSource"), import("../show/live"), import("./keep"), import("../player/engine")]).then(([{ Festival }, { AppSource }, { attachShow }, { Recorder }, { tapSound }]) => {
       if (disposed) return;
@@ -137,9 +144,15 @@ export function FestivalCanvas({ leaving = false, className = "festivalLayer", r
         fest.dispose();
         fest.renderer.forceContextLoss(); // hand the graphics memory back now, not whenever it is collected
       };
-    });
+    }).catch((err: unknown) => { if (!disposed) graphicsFailed(err); });
 
-    return () => { disposed = true; cleanup(); };
+    return () => {
+      disposed = true;
+      clearTimeout(lostTimer);
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", back);
+      cleanup();
+    };
   }, [ride]);
 
   return (

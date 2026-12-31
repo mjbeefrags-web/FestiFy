@@ -144,6 +144,14 @@ export function causeChaos(): boolean { return !!active?.cause(); }
 /** Fire an effect on the running show (FX pads). */
 export function fireCue(cue: Cue): void { active?.cue(cue); }
 
+/** Can this computer draw 3D right now? It starts as a guess and turns false when drawing really fails. */
+export const useGraphics = create<{ ok: boolean }>(() => ({ ok: typeof document !== "undefined" && webglAvailable() }));
+/** Drawing failed for good: the full-screen player falls back to the cover. */
+export function graphicsFailed(why: unknown): void {
+  console.error("[festi] 3D graphics stopped working:", why);
+  useGraphics.setState({ ok: false });
+}
+
 /** WebGL available? (Otherwise the CSS aura stays.) */
 export function webglAvailable(): boolean {
   try {

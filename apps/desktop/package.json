@@ -7,7 +7,7 @@
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "electron test/back.js",
+    "test": "node --test test/recovery.test.js && electron test/back.js && electron test/blank.js",
     "server:build": "cd ../../backend && pyinstaller --noconfirm --clean chillstation-server.spec --distpath ../apps/desktop/build/server --workpath ../apps/desktop/build/pyi",
     "pack": "electron-builder --win --dir --publish never",
     "dist": "npm run build -w @chillstation/web --prefix ../.. && npm run server:build && electron-builder --win --publish never",

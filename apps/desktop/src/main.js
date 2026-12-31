@@ -10,6 +10,7 @@ const {
 } = require("electron");
 const { Server } = require("./server");
 const { Settings } = require("./settings");
+const { Streak, afterGraphicsCrash, isSafe, watch } = require("./recovery");
 
 const PRODUCT = "Festi";
 // The folder keeps its first name, so everyone who updates still has their library.
@@ -36,6 +37,41 @@ if (!app.requestSingleInstanceLock()) {
 
 const settings = new Settings(app.getPath("userData"));
 const server = new Server({ dataDir: DATA_DIR, logFile: path.join(app.getPath("userData"), "logs", "server.log") });
+
+// ------------------------------------------------------------------ staying alive
+
+const SHELL_LOG = path.join(app.getPath("userData"), "logs", "app.log");
+/** What the shell and the page had to say, for when something goes wrong on somebody else's computer. */
+function log(message) {
+  try {
+    fs.mkdirSync(path.dirname(SHELL_LOG), { recursive: true });
+    if (fs.existsSync(SHELL_LOG) && fs.statSync(SHELL_LOG).size > 1_000_000) fs.renameSync(SHELL_LOG, `${SHELL_LOG}.old`);
+    fs.appendFileSync(SHELL_LOG, `${new Date().toISOString()} ${message}\n`);
+  } catch { /* a full or read-only disk must not stop the music */ }
+}
+
+const safeGraphics = process.argv.includes("--safe-graphics") || isSafe(settings.get("safeGraphics"), app.getVersion());
+if (safeGraphics) app.disableHardwareAcceleration();
+log(`Festi ${app.getVersion()} on ${process.platform} ${require("node:os").release()} ${process.arch}${safeGraphics ? ", without the graphics card" : ""}`);
+
+/** Start again with the graphics card on or off. */
+function restartWithGraphics(on, why) {
+  if (quitting) return;
+  log(`restarting with the graphics card ${on ? "on" : "off"}: ${why}`);
+  settings.set({ safeGraphics: on ? "" : app.getVersion() });
+  quitting = true;
+  app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--safe-graphics") });
+  app.quit();
+}
+
+const graphicsCrashes = new Streak();
+app.on("child-process-gone", (_e, details) => {
+  if (details.reason === "clean-exit") return;
+  log(`${details.type} process gone: ${details.reason} (${details.exitCode})`);
+  if (details.type !== "GPU" || quitting) return;
+  if (afterGraphicsCrash({ repeated: graphicsCrashes.hit(), safe: safeGraphics }) === "safe") restartWithGraphics(false, "the graphics process kept crashing");
+});
+process.on("unhandledRejection", (err) => log(`unhandled: ${err?.stack ?? err}`));
 
 let win = null;
 let mini = null;
@@ -149,6 +185,17 @@ function createWindow() {
   });
   Menu.setApplicationMenu(null);
   guard(win.webContents);
+  watch(win, {
+    home: () => (server.port ? `${server.origin}/app/` : ""),
+    isSafeNow: () => safeGraphics,
+    restartSafe: (why) => restartWithGraphics(false, why),
+    explain: (message) => void explain(message),
+    log,
+    ask: async () => (await dialog.showMessageBox(win, {
+      type: "warning", title: PRODUCT, buttons: ["Reload", "Wait"], defaultId: 0, cancelId: 1,
+      message: "Festi isn't answering.", detail: "Reload it, or give it a little longer.",
+    })).response === 0,
+  });
   win.loadURL(loadingPage("Starting your station…"));
 
   const hidden = process.argv.includes("--hidden") || settings.get("startMinimized");
@@ -188,6 +235,18 @@ function createWindow() {
   });
   win.on("closed", () => { win = null; });
   win.on("show", updateThumbar);
+}
+
+/** Something is wrong that starting again won't fix. Say it, instead of leaving an empty window. */
+async function explain(message) {
+  log(`gave up: ${message}`);
+  const { response } = await dialog.showMessageBox({
+    type: "error", title: PRODUCT, message, buttons: ["Try again", "Show the log", "Quit"], defaultId: 0, cancelId: 2,
+    detail: `Your music is safe. The details are in ${SHELL_LOG}.`,
+  });
+  if (response === 0) win?.loadURL(`${server.origin}/app/`).catch(() => undefined);
+  else if (response === 1) shell.showItemInFolder(SHELL_LOG);
+  else { quitting = true; app.quit(); }
 }
 
 function openMini() {
@@ -237,6 +296,7 @@ function trayMenu() {
     { label: updateReady ? `Restart to update to ${updateReady}` : "Check for updates…", click: () => {
       if (updateReady) installUpdate(); else void checkUpdatesFromTray();
     } },
+    ...(safeGraphics ? [{ label: "Try the graphics card again", click: () => restartWithGraphics(true, "asked from the tray") }] : []),
     { label: `Version ${app.getVersion()}`, enabled: false },
     { label: "Quit Festi", click: () => { quitting = true; app.quit(); } },
   ]);
@@ -434,20 +494,24 @@ app.whenReady().then(async () => {
       message: "The Festi server stopped.", detail: `Exit code ${code}. The log is in ${server.logFile}.`,
     });
     if (choice.response === 0) {
-      await server.start({ lan: settings.get("allowPhones") });
-      win?.loadURL(`${server.origin}/app/`);
+      try {
+        await server.start({ lan: settings.get("allowPhones") });
+        win?.loadURL(`${server.origin}/app/`).catch(() => undefined);
+      } catch (err) { log(err.stack); await explain("The Festi server didn't start again."); }
     } else { quitting = true; app.quit(); }
   };
 
   try {
     await server.start({ port: settings.get("port"), lan: settings.get("allowPhones") });
   } catch (err) {
+    log(`the server didn't start: ${err.stack}`);
     dialog.showErrorBox(PRODUCT, `Festi couldn't start.\n\n${err.message}`);
     quitting = true;
     app.quit();
     return;
   }
-  await win.loadURL(`${server.origin}/app/`);
+  // A load that is replaced or fails rejects here. recovery.js deals with it; the rest still has to start.
+  await win.loadURL(`${server.origin}/app/`).catch(() => undefined);
   handleArgs(process.argv);
   setupUpdates();
 });

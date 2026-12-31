@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 import { queryClient } from "./api/hooks";
 import { App } from "./App";
+import { AppFailed, Boundary } from "./components/Boundary";
 import { registerServiceWorker } from "./lib/offline";
 import { reloadWhenReplaced } from "./lib/pages";
 import "./styles/fonts.css";
@@ -20,11 +21,13 @@ reloadWhenReplaced();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter basename="/app">
-        <App />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <Boundary fallback={(error) => <AppFailed error={error} />}>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter basename="/app">
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </Boundary>
   </StrictMode>,
 );
 

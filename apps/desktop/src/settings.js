@@ -15,6 +15,7 @@ const DEFAULTS = {
   bounds: null,
   miniBounds: null,
   trayHintShown: false,
+  safeGraphics: null, // the version that had to run without the graphics card (see recovery.js)
 };
 
 class Settings {
