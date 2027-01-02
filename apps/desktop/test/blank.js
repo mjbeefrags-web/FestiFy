@@ -38,7 +38,7 @@ app.whenReady().then(async () => {
     // A script sent to a page that dies never answers, so don't wait for it for ever.
     const js = (code) => Promise.race([page.executeJavaScript(code), wait(5000).then(() => { throw new Error("The page didn't answer"); })]);
     const alive = async () => page.getURL().startsWith("http://127.0.0.1:") && !page.isLoading()
-      && await js("!!document.querySelector('[aria-label=\"Go back\"]')").catch(() => false);
+      && await js("!!document.querySelector('.topBrand')").catch(() => false);
     await until("the app", alive);
     if (await js("!!document.createElement('canvas').getContext('webgl2')")) throw new Error("This test needs WebGL to be off");
 

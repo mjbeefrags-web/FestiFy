@@ -38,20 +38,12 @@
 .dreamHoles button:disabled .dreamHole { filter: grayscale(1) brightness(.4); }
 
 /* on Home: the same door, smaller */
-.dreamCard { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; align-items: center; gap: 26px; margin-top: 38px; padding: 20px 26px 20px 20px; border-radius: var(--r-panel); overflow: hidden; }
-.dreamCard h2 { font: 800 var(--step-3)/1.05 var(--font-display); margin: 0; }
-.dreamCard p { margin: 6px 0 0; color: var(--fog); max-width: 52ch; }
-.dreamCard .dreamDoor { perspective: 700px; }
-.dreamCard:hover .dreamLeaf { transform: rotateY(-64deg); }
 
 @container (max-width: 760px) {
   .dreamHero { grid-template-columns: minmax(0, 1fr); gap: 34px; margin: 14px 0 48px; }
   .dreamDoor { width: min(100%, 340px); }
   .dreamHero .dreamDoor { justify-self: center; }
   .dreamHoles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 28px 18px; }
-  .dreamCard { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; padding: 16px; }
-  .dreamCard .btn { grid-column: 1 / -1; }
-  .dreamCard h2 { font-size: var(--step-2); }
 }
 
 /* ---------------------------------------------------------------- inside */

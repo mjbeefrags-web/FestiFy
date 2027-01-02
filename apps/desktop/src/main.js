@@ -140,9 +140,9 @@ async function openAudioFile(file) {
 
 function loadingPage(message) {
   const html = `<!doctype html><meta charset="utf-8"><title>${PRODUCT}</title>
-  <body style="margin:0;height:100vh;display:grid;place-items:center;background:#171a36;color:#adaed6;font:600 15px system-ui,sans-serif">
+  <body style="margin:0;height:100vh;display:grid;place-items:center;background:#000000;color:#adaed6;font:600 15px system-ui,sans-serif">
   <div style="display:grid;justify-items:center;gap:18px">
-  <svg width="72" height="72" viewBox="0 0 32 32"><g fill="none" stroke-linecap="round"><path d="M14.2 27.2V13.2C14.2 8 17 5.4 22.6 5.6" stroke="#f4f0ff" stroke-width="5.4"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#171a36" stroke-width="8.6"/><path d="M7.6 12C12 13.5 18 13.5 22.8 12" stroke="#ffb52e" stroke-width="2"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#ff5470" stroke-width="2"/><path d="M7.6 16.4C12 17.9 18 17.9 22.8 16.4" stroke="#4cc9f0" stroke-width="2"/></g></svg>
+  <svg width="72" height="72" viewBox="0 0 32 32"><g fill="none" stroke-linecap="round"><path d="M14.2 27.2V13.2C14.2 8 17 5.4 22.6 5.6" stroke="#f4f0ff" stroke-width="5.4"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#000000" stroke-width="8.6"/><path d="M7.6 12C12 13.5 18 13.5 22.8 12" stroke="#ffb52e" stroke-width="2"/><path d="M7.6 14.2C12 15.7 18 15.7 22.8 14.2" stroke="#ff5470" stroke-width="2"/><path d="M7.6 16.4C12 17.9 18 17.9 22.8 16.4" stroke="#4cc9f0" stroke-width="2"/></g></svg>
   <div>${message}</div></div></body>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
@@ -172,7 +172,7 @@ function createWindow() {
     ...(visible ? saved : {}),
     title: PRODUCT,
     icon: path.join(ASSETS, process.platform === "win32" ? "icon.ico" : "icon-512.png"),
-    backgroundColor: "#171a36",
+    backgroundColor: "#000000",
     autoHideMenuBar: true,
     show: false,
     webPreferences: {
@@ -256,7 +256,7 @@ function openMini() {
   mini = new BrowserWindow({
     width: 360, height: 128, x: saved?.x ?? work.x + work.width - 380, y: saved?.y ?? work.y + work.height - 148,
     resizable: false, maximizable: false, minimizable: false, fullscreenable: false, frame: false,
-    alwaysOnTop: settings.get("miniOnTop"), skipTaskbar: true, backgroundColor: "#171a36", title: `${PRODUCT} mini player`,
+    alwaysOnTop: settings.get("miniOnTop"), skipTaskbar: true, backgroundColor: "#000000", title: `${PRODUCT} mini player`,
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true, sandbox: true, nodeIntegration: false,

@@ -7,9 +7,7 @@
 .festivalLayer.isLeaving { opacity: 0; transition: opacity .55s var(--ease-io); }
 
 /* The app steps aside, the Stage dialog floats over the show. */
-:root[data-festival="full"] .shell,
-:root[data-festival="full"] .dock,
-:root[data-festival="full"] .tabbar { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
+:root[data-festival="full"] .shell, :root[data-festival="full"] .dock { opacity: 0; visibility: hidden; transition: opacity .4s, visibility 0s .4s; }
 .stage.isFestival { background: transparent; grid-template-rows: auto 1fr auto auto auto; }
 .stage.isFestival .stageBackdrop { display: none; }
 .stage.isFestival::before {
@@ -23,16 +21,6 @@
 .stage.isFestival .stageTitles h2 { text-shadow: 0 2px 24px rgba(0, 0, 0, .8); }
 
 /* FX pads in the Festival view */
-.fxPads { display: flex; gap: 8px; align-self: end; justify-self: center; flex-wrap: wrap; justify-content: center; }
-.fxPad {
-  height: 40px; padding: 0 14px; border-radius: 999px; font: 700 13px/1 var(--font-ui); color: var(--moon);
-  background: rgba(10, 8, 16, .5); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(10px);
-  display: inline-flex; align-items: center; gap: 6px; transition: background-color .15s, border-color .15s, transform .1s;
-}
-.fxPad:hover { background: rgba(255, 255, 255, .12); border-color: var(--pad, var(--lamp)); }
-.fxPad:active { transform: scale(.95); }
-.fxHint { color: var(--fog); font-size: var(--step--1); text-align: center; }
-@media (max-width: 767px) { .fxPad { height: 36px; padding: 0 11px; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .festivalLayer canvas { transition: none; } }
 
 /* ==========================================================================

@@ -27,58 +27,30 @@
 
 .shell { padding: var(--gutter); gap: var(--gutter); grid-template-columns: auto minmax(0, 1fr) auto; }
 .main { box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .05); }
-.main.isScrolled .topbar { background: color-mix(in srgb, color-mix(in srgb, var(--tint) 22%, var(--night)) 78%, transparent); backdrop-filter: blur(30px) saturate(1.5); box-shadow: 0 1px 0 rgb(255 255 255 / .09); }
 
 /* ------------------------------------------------------------ the rail */
 .sidebar { width: var(--sidebar); padding: 16px 12px 12px; }
 .sidebar[data-rail] { width: var(--rail); padding-inline: 12px; }
 .sidebar .brand { padding-bottom: 14px; }
-.sidebar .navLink { width: 100%; text-align: left; }
-.navLink:hover, .libItem:hover { background: var(--pane-2); }
-.navLink[aria-current="page"], .libItem[aria-current="page"] { background: color-mix(in srgb, #fff 13%, transparent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .2); }
-.sidebar[data-rail] :is(.brandName, .navLink > span, .navDiscover, .libMeta, .libraryHead > span, .sidebarFoot .navLink:not([href$="settings"])) { display: none; }
-.sidebar[data-rail] .brand, .sidebar[data-rail] .navLink { justify-content: center; padding-inline: 0; }
-.sidebar[data-rail] .navLink { height: 44px; }
-.sidebar[data-rail] .libraryHead { justify-content: center; margin: 10px 0 6px; padding: 10px 0 0; border-top: 1px solid rgb(255 255 255 / .09); }
-.sidebar[data-rail] .libraryScroll { margin: 0; padding: 0; scrollbar-width: none; gap: 4px; justify-items: center; }
-.sidebar[data-rail] .libItem { padding: 4px; border-radius: 12px; }
-.sidebar[data-rail] .libArt { width: 48px; height: 48px; border-radius: 9px; }
-.sidebar .libArt { box-shadow: 0 6px 14px -8px rgb(0 0 0 / .9); }
-@media (max-height: 760px) { .sidebar[data-rail] .navLink { height: 38px; } }
+.sidebar[data-rail] .brand { justify-content: center; padding-inline: 0; }
 
 /* ------------------------------------------------------------ controls in the glass */
-.mediaTabs, .searchBox, .iconBtn.round, .activityBtn { background: var(--pane-2); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .06); }
-.searchBox:focus-within { background: color-mix(in srgb, #fff 14%, transparent); }
-.mediaTab.isActive, .panelTabs [role="tab"][aria-selected="true"] { background: var(--moon); color: var(--night); box-shadow: none; }
+.iconBtn.round, .activityBtn { background: var(--pane-2); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .06); }
+.panelTabs [role="tab"][aria-selected="true"] { background: var(--moon); color: var(--night); box-shadow: none; }
 .btn.ghost { border-color: rgb(255 255 255 / .24); background: rgb(255 255 255 / .06); }
 .dock { position: fixed; background: linear-gradient(90deg, color-mix(in srgb, var(--tint) 40%, transparent), transparent 55%), var(--pane); border: 0; backdrop-filter: blur(34px) saturate(1.6); }
 
 /* ------------------------------------------------------------ Home */
-.homeHead { margin: 14px 0 18px; }
-.homeHead .display { font-size: var(--step-4); }
 .homePage .shelf { gap: 14px; margin-top: 38px; }
 .homePage .shelfTitle { font-size: var(--step-2); margin: 0; }
 .homePage .shelfHead { margin: 0; }
-.quickTile, .tile { background: var(--pane-2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .04); border-radius: 12px; }
-.quickTile:hover, .tile:hover { background: color-mix(in srgb, color-mix(in srgb, var(--tint-2) 34%, #fff) 20%, transparent); }
-.quickPicks { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(max(210px, 23%), 1fr)); }
-.quickTile { height: 60px; } .quickArt { width: 60px; height: 60px; }
+.tile { background: var(--pane-2); box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), inset 0 0 0 1px rgb(255 255 255 / .04); border-radius: 12px; }
+.tile:hover { background: color-mix(in srgb, color-mix(in srgb, var(--tint-2) 34%, #fff) 20%, transparent); }
 .tiles { grid-template-columns: repeat(auto-fill, minmax(max(230px, 23%), 1fr)); }
 
 /* tonight's show */
 .tonight { margin-top: 18px; min-height: 232px; padding: 22px 34px 58px; border-radius: 20px; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 28px; }
-.tonightSky { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.tonightSky img { width: 100%; height: 100%; object-fit: cover; scale: 1.3; filter: blur(46px) saturate(1.7) brightness(.62); }
-.tonightSky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, rgb(10 9 30 / .72), rgb(10 9 30 / .1) 75%); }
 .tonight h2 { margin: 0; font: 850 clamp(2rem, 4.4cqi + 1rem, 4rem)/.98 var(--font-display); font-stretch: 112%; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-bottom: .08em; }
-.tonightText p { margin: 10px 0 18px; font-size: var(--step-1); color: color-mix(in srgb, var(--moon) 82%, transparent); }
-.tonightGo { display: flex; gap: 10px; flex-wrap: wrap; }
-.tonightRing { position: relative; width: 190px; aspect-ratio: 1; display: grid; place-items: center; margin-right: 18px; }
-.tonightRing > span:last-child { width: 50%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 10px 40px -8px rgb(0 0 0 / .8); scale: calc(1 + var(--beat, 0) * var(--kick)); }
-.tonightRing img { width: 100%; height: 100%; object-fit: cover; }
-.tonight .tonightRing .festRing { position: absolute; inset: -14px; width: auto; height: auto; margin: 0; translate: none; transform: none; }
-.tonight .tonightRing .festRing svg { width: 100%; height: 100%; }
-.tonightBand { position: absolute; left: 0; right: 0; bottom: 0; height: 38px; padding: 0 34px; display: flex; align-items: center; gap: 1.6em; overflow: hidden; white-space: nowrap; font: 800 1rem/1 var(--font-display); font-stretch: 116%; background: linear-gradient(rgb(10 9 30 / .78), rgb(10 9 30 / .78)) 0 5px / 100% calc(100% - 10px) no-repeat, var(--weave); mask-image: linear-gradient(90deg, #000 88%, transparent); }
 
 /* a mix wears a wristband */
 .mixCard .cardArt > img { filter: saturate(1.1); }
@@ -124,7 +96,7 @@
 .nowCard .qItem { padding-inline: 0; }
 .panelBody { scrollbar-width: none; }
 .main { container-type: inline-size; }
-@container (max-width: 640px) { .tonight { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 58px; } .tonightRing { display: none; } }
+@container (max-width: 640px) { .tonight { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 58px; } }
 
 /* ------------------------------------------------------------ smaller screens */
 @media (max-width: 1180px) { .sidePanel { position: fixed; right: var(--gutter); top: var(--gutter); bottom: calc(var(--dock-h) + 30px); background: color-mix(in srgb, color-mix(in srgb, var(--tint) 20%, var(--night)) 88%, transparent); } }
@@ -132,9 +104,6 @@
   .shell { padding: 0; gap: 0; grid-template-columns: minmax(0, 1fr); }
   .main { border-radius: 0; background: none; box-shadow: none; }
   .sidePanel { left: 8px; right: 8px; bottom: calc(64px + var(--dock-h) + 20px); }
-  .quickPicks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .quickTile { height: 56px; } .quickArt { width: 56px; height: 56px; }
-  .tabbar { background: color-mix(in srgb, color-mix(in srgb, var(--tint) 18%, var(--night)) 94%, transparent); border-top-color: rgb(255 255 255 / .12); }
 }
 /* phones: the update bar goes above the player, its words over its button */
 @media (max-width: 560px) {
@@ -143,8 +112,8 @@
 }
 /* phones: the same panes, tinted instead of blurred, so scrolling stays smooth and the phone stays cool */
 @media (max-width: 900px), (pointer: coarse) {
-  .shell *, .dock, .tabbar, .dock *, .updateBar { backdrop-filter: none; }
-  .dock, .main.isScrolled .topbar, .sidePanel { background-color: color-mix(in srgb, color-mix(in srgb, var(--tint) 24%, var(--night)) 95%, transparent); }
+  .shell *, .dock, .dock *, .updateBar { backdrop-filter: none; }
+  .dock, .sidePanel { background-color: color-mix(in srgb, color-mix(in srgb, var(--tint) 24%, var(--night)) 95%, transparent); }
   .dock { background-image: linear-gradient(90deg, color-mix(in srgb, var(--tint) 40%, transparent), transparent 55%); }
 }
 /* no see-through for people who ask for none, or whose browser can't blur */

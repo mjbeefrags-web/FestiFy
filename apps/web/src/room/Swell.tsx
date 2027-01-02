@@ -11,6 +11,9 @@ export function measure(text: string, size: number, stretch: number): number {
   return ruler.offsetWidth;
 }
 
+/** Once the display face is really here. `fonts.ready` alone can answer before anything has asked for it. */
+export const faceReady = (el: Element): Promise<unknown> => document.fonts ? document.fonts.load(getComputedStyle(el).font).then(() => document.fonts.ready).catch(() => undefined) : Promise.resolve();
+
 /** `most` is the tallest the letters may get, in pixels: on a computer and on a phone. */
 export function Swell({ text, most = [128, 74], className = "" }: { text: string; most?: [number, number]; className?: string }) {
   const ref = useRef<HTMLHeadingElement>(null), [rows, setRows] = useState<Row[]>([]);
@@ -18,9 +21,9 @@ export function Swell({ text, most = [128, 74], className = "" }: { text: string
     const el = ref.current;
     if (!el) return;
     let wide = 0;
-    const fit = () => { const w = el.clientWidth; if (!w) return; wide = w; setRows(stack(text, w - 2, innerWidth < 901 ? most[1] : most[0], measure)); };
+    const fit = () => { const w = el.clientWidth; if (!w) return; wide = w; setRows(stack(text, w - 4, innerWidth < 901 ? most[1] : most[0], measure)); };
     fit();
-    void document.fonts?.ready.then(fit);
+    void faceReady(el).then(fit);
     const watch = new ResizeObserver(() => { if (Math.abs(el.clientWidth - wide) > 1) fit(); });
     watch.observe(el);
     return () => watch.disconnect();

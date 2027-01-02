@@ -205,8 +205,8 @@ function AccessSection({ system }: { system: SystemInfo }) {
   return (
     <section className="section">
       <h2>Access from anywhere</h2>
-      <p>Pairing above works on your home Wi-Fi. To reach your station over the internet — on the train, at work, anywhere you
-        are — put it behind a free secure tunnel and sign in with a password. Your music stays on this computer; nothing is
+      <p>Pairing above works on your home Wi-Fi. To reach your station over the internet (on the train, at work, anywhere you
+        are), put it behind a free secure tunnel and sign in with a password. Your music stays on this computer; nothing is
         uploaded to anyone.</p>
       <div className="settingList">
         <Setting title="Station password" control={
@@ -219,7 +219,7 @@ function AccessSection({ system }: { system: SystemInfo }) {
         </Setting>
         <Setting title="Secure tunnel" control={
           <a className="btn primary" href={guide} target="_blank" rel="noreferrer"><Icon name="github" />Setup guide</a>}>
-          A free Cloudflare Tunnel (or Tailscale) gives your station its own https web address — no port-forwarding and no
+          A free Cloudflare Tunnel (or Tailscale) gives your station its own https web address, with no port-forwarding and no
           monthly bill. The guide walks you through it in a few minutes, then you install Festi on your phone from that
           address like any app.
         </Setting>

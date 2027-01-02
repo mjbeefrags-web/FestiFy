@@ -34,9 +34,10 @@ export function ListenWall() {
   const isOn = useCallback((key: string) => (songId !== undefined && key === `s${songId}`) || (albumId !== undefined && key === `a${albumId}`), [songId, albumId]);
 
   const doors = useMemo(() => {
-    const way = (place: Place, title = place.title): Hanging => ({ key: `d${place.key}${title}`, art: place.src, title, sub: place.line, says: `Step into ${title}. ${place.line}`, door: true, press: (from) => through(place, from), warm: () => warmDoor(place) });
+    const way = (place: Place, title = place.title): Hanging => ({ key: `d${place.key}${title}`, art: place.src, title, sub: place.line, says: `Step into ${title}. ${place.line}`, door: place.kind === "pit" ? "tent" : "moon", press: (from) => through(place, from), warm: () => warmDoor(place) });
     const mine = new Set(dreamOf(data?.songs ?? []).map(dreamKey)), worlds = PLACES.filter((p) => p.kind === "dream" && mine.has(p.key)).map((p) => way(p));
     const ways = [way(placeOf("slam"), "Festival"), way(placeOf("maria-im-drunk"), "Dreams")];
+    if (data && !data.albums.length) return [...ways, ...PLACES.filter((p) => p.key !== "slam" && p.key !== "maria-im-drunk").map((p) => way(p))]; // a bare wall shows every place there is
     return worlds.length ? worlds.flatMap((w, i) => (i % 3 === 0 ? [ways[(i / 3) % 2], w] : [w])) : ways;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `through` only holds the way to change pages
   }, [data]);

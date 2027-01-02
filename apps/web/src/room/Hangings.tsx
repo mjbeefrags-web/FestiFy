@@ -9,7 +9,7 @@ import { cellAt, hang, nearest, stand } from "./hang";
 export interface Hanging {
   key: string; art?: string | null; title: string; sub: string;
   /** Says what pressing it does, for people who can't see it. */ says: string;
-  /** A way into one of Festi's own places. */ door?: boolean;
+  /** A way into one of Festi's own places. */ door?: "tent" | "moon";
   press(from: HTMLElement): void;
   warm?(): void;
   menu?(at: { x: number; y: number }): void;
@@ -155,7 +155,7 @@ const Cover = memo(function Cover({ cell, on, tab, col, row, tiles, onFocus }: {
     <button ref={ref} type="button" className="cover" data-on={on || undefined} data-door={cell.door || undefined} tabIndex={tab ? 0 : -1} aria-label={cell.says} onFocus={onFocus}
       onPointerEnter={cell.warm} onClick={(e) => cell.press(e.currentTarget)} onContextMenu={(e) => { if (!cell.menu) return; e.preventDefault(); cell.menu({ x: e.clientX, y: e.clientY }); }}>
       {cell.art && !failed ? <img src={coverAt(cell.art, 320)} alt="" draggable={false} decoding="async" onError={() => setFailed(true)} /> : <span className="coverName">{cell.title}</span>}
-      {cell.door && <span className="doorName"><Icon name={cell.title === "Festival" ? "tent" : "moon"} />{cell.title}</span>}
+      {cell.door && <span className="doorName"><Icon name={cell.door} />{cell.title}</span>}
     </button>
   );
 }, (a, b) => a.cell === b.cell && a.on === b.on && a.tab === b.tab && a.col === b.col && a.row === b.row);

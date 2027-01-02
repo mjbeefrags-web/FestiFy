@@ -7,24 +7,23 @@
 import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { useSystem } from "../api/hooks";
+import { PLACES, placeOf } from "../room/places";
 import { Icon } from "./Icon";
 
-interface Slide { title: string; say: string; art: "hello" | "stage" | "album" | "show" | "tune" | "sync" | "pit" | "portal" | "lyrics" | "shelf"; rows?: string[] }
+interface Slide { title: string; say: string; art: "hello" | "stage" | "album" | "show" | "tune" | "sync" | "pit" | "portal" | "lyrics" | "shelf" | "wall" | "line" | "places" | "more"; rows?: string[] }
 
 /** Bump `version` with each release that has something to show. */
 export const WHATS_NEW: { version: string; slides: Slide[] } = {
-  version: "3.8.0",
+  version: "3.9.0",
   slides: [
-    { art: "album", title: "You can walk into an album",
-      say: "Hey, it's Nova. There is a new page called Dreams. Press the cover of Rodeo, it opens like a door, and you fall in. You need the songs in your library first." },
-    { art: "portal", title: "Sixteen songs, sixteen worlds",
-      say: "Every song is its own place, and it goes somewhere: a drowned church, a boardroom full of skulls, a black sea of fur. When a song ends, you fall through a hole into the next one." },
-    { art: "tune", title: "The words move it", rows: ["A word lands", "The camera kicks", "The world bends", "Then it lets go"],
-      say: "The lyrics stand in the scene and arrive as they are sung. Each one pushes the picture, harder when it is louder, longer when it is held." },
-    { art: "stage", title: "It is not for kids",
-      say: "It is dark in there. Pills, smoke, blades and bones, with nobody shown using any of it. Needles, powder and uncensored words stay off until you turn on the 18 plus version on the Dreams page." },
-    { art: "sync", title: "Leave whenever you want",
-      say: "Escape or Back takes you out through the cover, and the music carries on. Flashing is held to three a second, and if your device asks for less motion you get a calmer trip." },
+    { art: "wall", title: "Your covers hang on a wall",
+      say: "Hey, it's Nova. Festi looks completely different. Your music hangs on a big curved wall now. Drag it around, and press a cover to play it." },
+    { art: "line", title: "Write a name, hear a song",
+      say: "The big line at the top is the search. Write a song, an artist or an album on it. When something plays, its name takes over the line, and you can drag along it to move through the song." },
+    { art: "places", title: "The place changes with the song",
+      say: "Every song puts you somewhere, in the colours of its cover. The rooms come from the festival and the dreams, and you can step inside from the same page." },
+    { art: "more", title: "Everything else is under the three dots", rows: ["Downloads", "Import", "Your year", "Settings"],
+      say: "Downloads, importing, podcasts, your year and the settings are behind the three dots at the top. Playlists and liked songs are in Your music." },
   ],
 };
 
@@ -241,6 +240,14 @@ function Nova({ talking, mouth }: { talking: boolean; mouth: React.RefObject<SVG
 
 /** Motion graphics for each slide (pure CSS animation). */
 function SceneArt({ art, rows }: { art: Slide["art"]; rows?: string[] }) {
+  if (art === "wall") {
+    return <div className="wnHang">{PLACES.slice(0, 18).map((p, n) => <img key={p.key} src={p.src} alt="" style={{ ["--n" as string]: n % 6 }} />)}</div>;
+  }
+  if (art === "line") return <div className="wnLine"><img src={placeOf("impossible").src} alt="" /><strong>Impossible</strong><i /></div>;
+  if (art === "places") {
+    return <div className="wnPlaces">{["antidote", "slam", "flying-high"].map((k, n) => <img key={k} src={placeOf(k).src} alt="" style={{ ["--n" as string]: n }} />)}</div>;
+  }
+  if (art === "more") return <div className="wnMore">{rows?.map((t, n) => <span key={t} style={{ ["--n" as string]: n }}>{t}</span>)}</div>;
   if (art === "hello") {
     return (
       <div className="wnHello">

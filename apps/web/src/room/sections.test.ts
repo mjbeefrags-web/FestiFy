@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SECTIONS, sectionOf } from "./sections";
+import { backFrom, SECTIONS, sectionOf } from "./sections";
 
 describe("where you are", () => {
   it("lights the right name for every page", () => {
@@ -12,4 +12,11 @@ describe("where you are", () => {
   });
   it("only mistakes nothing for something else", () => { expect(sectionOf("/dreamland")).toBeNull(); });
   it("has five names, few enough for a thumb", () => { expect(SECTIONS.map((s) => s.label)).toEqual(["Listen", "Search", "Your music", "Festival", "Dreams"]); });
+});
+
+it("Back goes back, and on a page opened straight from a link it goes to the section the page is in", () => {
+  expect(backFrom("/settings", 3)).toBe(-1);
+  expect(backFrom("/settings", 0)).toBe("/");
+  expect(backFrom("/album/4", 0)).toBe("/library");
+  expect(backFrom("/album/4", undefined)).toBe("/library");
 });

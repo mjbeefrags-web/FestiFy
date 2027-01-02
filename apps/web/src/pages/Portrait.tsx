@@ -1,6 +1,9 @@
+import { Link } from "react-router";
 import { usePortrait } from "../api/hooks";
 import { Icon } from "../components/Icon";
 import { Empty, Loading, Notice } from "../components/ui";
+import { artistUrl } from "../lib/format";
+import { Swell } from "../room/Swell";
 
 export function PortraitPage() {
   const { data, isLoading, error } = usePortrait();
@@ -19,40 +22,32 @@ export function PortraitPage() {
     <div className="page portrait" style={{ ["--soul" as string]: data.color }}>
       <header className="portraitHero">
         <div className="portraitOrb" aria-hidden="true" style={{ ["--energy" as string]: String(data.energy) }} />
-        <p className="portraitKicker">Your music, read back to you</p>
-        <h1 className="portraitName">{data.name}</h1>
+        <Swell text={data.name} most={[210, 120]} />
         <p className="portraitTagline">{data.tagline}</p>
       </header>
 
       <p className="portraitProse">{data.portrait}</p>
 
-      {data.keywords.length > 0 && (
-        <div className="portraitWords">
-          {data.keywords.map((w) => <span key={w} className="portraitWord">{w}</span>)}
+      {data.traits.length > 0 && (
+        <div className="portraitTraits">
+          {data.traits.map((t) => <section key={t.title}><h2>{t.title}</h2><p>{t.detail}</p></section>)}
         </div>
       )}
 
-      {data.traits.length > 0 && (
-        <div className="portraitTraits">
-          {data.traits.map((t) => (
-            <article key={t.title} className="portraitTrait">
-              <h3>{t.title}</h3>
-              <p>{t.detail}</p>
-            </article>
-          ))}
-        </div>
+      {data.keywords.length > 0 && (
+        <section><h2 className="shelfTitle">The words your songs keep saying</h2><p className="portraitWords">{data.keywords.join(", ")}</p></section>
       )}
 
       {data.top_artists.length > 0 && (
-        <section className="portraitArtists">
-          <h2>The voices at your centre</h2>
-          <p>{data.top_artists.join(" · ")}</p>
+        <section>
+          <h2 className="shelfTitle">The voices at your centre</h2>
+          <div className="chips">{data.top_artists.map((a) => <Link key={a} className="chip" to={artistUrl(a)}>{a}</Link>)}</div>
         </section>
       )}
 
       <p className="portraitNote">
         <Icon name="bulb" />
-        Drawn from your own library — no account, no cloud. {data.generated_by === "ai" ? "Written with help from an AI." : "Figured out right here on your Festi."}
+        Drawn from your own library. {data.generated_by === "ai" ? "Written with help from an AI." : "Figured out right here on your Festi."}
       </p>
     </div>
   );

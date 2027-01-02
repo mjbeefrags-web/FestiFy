@@ -78,6 +78,19 @@ The base is the sky fifteen minutes after sunset, a real blue and not black.
 
 The album cover still tints the room. The threads never change, so Festi stays recognisable under any record.
 
+### The app, from 3.9.0
+
+The app is a black room, and the music brings the colour.
+
+- The background is plain `#000`. Buttons, the chosen page and the progress line are white. Dusk, Tent and Marigold
+  stay for the logo, the website, the festival and its desk.
+- Colour only comes from covers and places: the light behind the player, and the picture the app stands in on Listen.
+- The big line is the centre of the app. It's the search, then it becomes the title of what's playing.
+- Covers hang on a wall you drag. The Festival and Dreams hang there too.
+- Display lettering is Anybody at weight 430 to 440. Long names get narrower and short ones wider, so they fill the line.
+- Lay text and covers straight on the black. Use a grey panel only to group things you press, like settings.
+- Five names lead everywhere: Listen, Search, Your music, Festival, Dreams. The rest is under the three dots.
+
 ### Type
 
 - **Anybody** for display. It's one typeface that stretches from very narrow to very wide, so words can swell the way

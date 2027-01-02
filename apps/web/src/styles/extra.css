@@ -8,8 +8,6 @@
 .field small { font-weight: 500; color: var(--fog-2); }
 
 /* sidebar footer */
-.sidebarFoot { margin-top: auto; padding-top: 10px; display: grid; gap: 2px; border-top: 1px solid color-mix(in srgb, var(--haze) 60%, transparent); }
-.sidebarFoot .navLink { font-size: var(--step--1); padding: 7px 12px; }
 
 /* sections & settings */
 .section { margin-top: 40px; max-width: 860px; }
@@ -104,15 +102,12 @@
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; margin: 0; font-size: var(--step--1); }
 .kv dt { color: var(--fog); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
-.platformBadge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--lamp) 14%, transparent); color: var(--lamp); font-weight: 650; font-size: var(--step--1); }
-.platformBadge .icon { width: 16px; height: 16px; }
 
 @media (max-width: 900px) {
   .suggestGrid { grid-template-columns: 1fr; }
   .suggestForm { position: static; order: -1; }
   .pairBox { grid-template-columns: 1fr; justify-items: start; }
   .setting { flex-wrap: wrap; }
-  .tabbar { grid-template-columns: repeat(5, 1fr); }
 }
 
 /* the blurred backdrop is scaled up; clip (unlike hidden) can't be scrolled by focus or scrollIntoView */

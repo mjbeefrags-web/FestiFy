@@ -10,7 +10,7 @@ import { seek } from "../player/engine";
 import { usePlayer } from "../player/store";
 import { useStepInside } from "./enter";
 import { fitLine, spoken } from "./fit";
-import { measure } from "./Swell";
+import { faceReady, measure } from "./Swell";
 
 export function Line({ home }: { home: boolean }) {
   const navigate = useNavigate(), [params] = useSearchParams();
@@ -48,7 +48,7 @@ export function Line({ home }: { home: boolean }) {
       el.style.fontSize = `${size}px`; el.style.fontStretch = `${stretch}%`;
     };
     fit();
-    void document.fonts?.ready.then(fit);
+    void faceReady(el).then(fit);
     const watch = new ResizeObserver(() => { if (Math.abs(el.clientWidth - wide) > 1) fit(); });
     watch.observe(el);
     return () => watch.disconnect();

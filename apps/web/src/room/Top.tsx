@@ -9,7 +9,7 @@ import { go, newPlaylist } from "../lib/actions";
 import { plural } from "../lib/format";
 import { isDesktop } from "../lib/native";
 import { alive } from "../player/vibe";
-import { SECTIONS, sectionOf } from "./sections";
+import { backFrom, SECTIONS, sectionOf } from "./sections";
 
 function useMore(): () => MenuItem[] {
   const visitor = useVisitor(), { data } = useSystem();
@@ -35,7 +35,7 @@ export function Top() {
   return (
     <header className="top">
       <Link className="topBrand" to="/" aria-label="Festi, back to Listen"><Icon name="logo" className="brandMark" /><span>Festi</span></Link>
-      {inside && <button className="iconBtn topBack" type="button" aria-label="Go back" onClick={() => navigate(-1)}><Icon name="chev-left" /></button>}
+      {inside && <button className="iconBtn topBack" type="button" aria-label="Go back" onClick={() => { const to = backFrom(pathname, history.state?.idx); if (to === -1) navigate(-1); else navigate(to); }}><Icon name="chev-left" /></button>}
       <nav className="topNav" aria-label="Main">
         {SECTIONS.map((s) => <Link key={s.to} to={s.to} aria-current={here === s.to ? (pathname === s.to ? "page" : "true") : undefined}>{s.label}</Link>)}
       </nav>

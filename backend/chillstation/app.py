@@ -98,7 +98,7 @@ class SecurityHeaders(BaseHTTPMiddleware):
 def _page(title: str, body: str, status: int = 200) -> HTMLResponse:
     return HTMLResponse(f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>
-<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#171a36;color:#f4f0ff;
+<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#000000;color:#f4f0ff;
 font:16px/1.5 system-ui,sans-serif}}main{{max-width:30rem;padding:2rem}}h1{{font-size:1.6rem;margin:0 0 .5rem}}
 p{{color:#adaed6}}a{{color:#ffb52e}}</style></head><body><main>{body}</main></body></html>""",
                         status_code=status)

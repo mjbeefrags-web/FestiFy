@@ -35,24 +35,6 @@ body { transition: --tint 1.4s var(--ease-io), --tint-2 2s var(--ease-io), --tin
 }
 /* player/vibe.ts sets data-drift while a song plays in the window in front. Otherwise the drift holds where it is. */
 :root:not([data-drift]) .aura .blob { animation-play-state: paused; }
-.blobA {
-  width: 70vmax; height: 70vmax; left: -22vmax; top: -34vmax;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 70%, transparent), transparent);
-  animation: auraA 38s var(--ease-io) infinite alternate;
-}
-.blobB {
-  width: 55vmax; height: 55vmax; right: -18vmax; top: 8vh;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint-2) 46%, transparent), transparent);
-  animation: auraB 46s var(--ease-io) infinite alternate;
-  /* The accent answers the treble a little more than the bass. */
-  opacity: calc(.1 + var(--energy, 0) * .25 + var(--treble, 0) * .3);
-}
-.blobC {
-  width: 60vmax; height: 60vmax; left: 20vw; bottom: -40vmax;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 45%, var(--tint-2)), transparent);
-  animation: auraC 54s var(--ease-io) infinite alternate;
-  transform: translateX(calc(var(--sway, 1) * var(--swing) * -1));
-}
 .aura .floor {
   left: -10%; right: -10%; bottom: -34vh; height: 62vh;
   background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--tint-2) 50%, var(--tint-3)), transparent 72%);

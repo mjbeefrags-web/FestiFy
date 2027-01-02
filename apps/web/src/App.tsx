@@ -70,7 +70,7 @@ function Station() {
   const navigate = useNavigate();
   const mainRef = useRef<HTMLElement>(null);
   const stage = usePlayer((s) => s.stage);
-  const panel = usePlayer((s) => s.panel);
+  const panel = usePlayer((s) => (s.current ? s.panel : null)); // with nothing on there is nothing to say beside it
   const [scrolled, setScrolled] = useState(false);
   const home = location.pathname === "/";
   const online = useNetwork();

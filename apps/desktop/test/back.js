@@ -24,19 +24,17 @@ app.whenReady().then(async () => {
     const page = BrowserWindow.getAllWindows()[0].webContents;
     const js = (code) => page.executeJavaScript(code);
     const inApp = () => page.getURL().startsWith("http://127.0.0.1:");
-    const ready = async () => inApp() && !page.isLoading() && await js("!!document.querySelector('[aria-label=\"Go back\"]')").catch(() => false);
+    const ready = async () => inApp() && !page.isLoading() && await js("!!document.querySelector('.topBrand')").catch(() => false);
     await until("the app", ready);
-
-    await js("document.querySelector('[aria-label=\"Go back\"]').click()");
-    await wait(1500);
-    if (!inApp()) throw new Error("The Go back button left the app for the start screen");
 
     page.navigationHistory.goBack(); // a mouse's back button, Alt+Left
     await wait(1500);
     if (!inApp()) throw new Error("Back left the app for the start screen");
 
     // Back still has to work between pages, also after a reload.
-    await js("[...document.querySelectorAll('a')].find((a) => a.getAttribute('href') === '/app/settings').click()");
+    await js("document.querySelector('[aria-label=\"More pages and settings\"]').click()");
+    await until("the menu", () => js("!!document.querySelector('[role=menuitem]')"));
+    await js("[...document.querySelectorAll('[role=menuitem]')].find((i) => /settings/i.test(i.textContent)).click()");
     await until("Settings", () => page.getURL().endsWith("/app/settings"));
     page.reload();
     await wait(1500);

@@ -12,3 +12,8 @@ export function sectionOf(path: string): string | null {
   const first = path.split("/")[1] ?? "";
   return SECTIONS.find((s) => s.to === `/${first}` || (s.pages as readonly string[]).includes(first))?.to ?? null;
 }
+
+/** Where the Back button leads: a step back, or up to the page's section when this is the first page (`idx` is the router's count). */
+export function backFrom(path: string, idx: number | undefined): string | -1 {
+  return idx ? -1 : sectionOf(path) ?? "/";
+}

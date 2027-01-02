@@ -47,23 +47,23 @@ export function ImportPage() {
   return (
     <div className="page importPage">
       <header className="importHead">
-        <h1>Bring your music with you</h1>
-        <p>Paste a playlist or album link from Spotify, Apple Music, Deezer or Anghami — or a list of songs
+        <h1 className="display">Bring your music</h1>
+        <p>Paste a playlist or album link from Spotify, Apple Music, Deezer or Anghami, or a list of songs
           from anywhere. Festi finds each one and downloads it into a new playlist. No passwords, no
           account linking.</p>
       </header>
 
       <div className="importForm">
-        <label className="importField">
+        <label className="importField importLink">
           <span>Playlist or album link</span>
-          <input type="url" inputMode="url" placeholder="https://open.spotify.com/playlist/…"
+          <input type="url" inputMode="url" placeholder="Paste a link"
             value={link} onChange={(e) => { setLink(e.target.value); setPreview(null); }} />
         </label>
 
         <div className="importOr"><span>or paste a list</span></div>
 
         <label className="importField">
-          <span>One song per line — “Artist – Title”</span>
+          <span>One song on each line, like “Artist - Title”</span>
           <textarea rows={5} placeholder={"Fleetwood Mac - Dreams\nKendrick Lamar - Money Trees\n…"}
             value={list} onChange={(e) => { setList(e.target.value); setPreview(null); }} />
         </label>

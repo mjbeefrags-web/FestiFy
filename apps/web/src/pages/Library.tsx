@@ -1,19 +1,23 @@
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useLibrary } from "../api/hooks";
 import { Icon } from "../components/Icon";
-import { AlbumCard, LikedCard, PlaylistCard, TrackList } from "../components/tracks";
+import { AlbumCard, Art, PlaylistCard, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
 import { AddSongs, useVisitor } from "../components/Visitor";
 import { newPlaylist } from "../lib/actions";
+import { artistUrl, plural } from "../lib/format";
+import { lineup } from "../lib/lineup";
+import { Swell } from "../room/Swell";
 
-type View = "all" | "playlists" | "albums" | "songs";
+const VIEWS = { albums: "Albums", artists: "Artists", songs: "Songs", playlists: "Playlists", liked: "Liked" } as const;
+type View = keyof typeof VIEWS;
 type Sort = "recent" | "name" | "artist";
 
 export function LibraryPage() {
   const { data, isLoading, error } = useLibrary();
   const [params, setParams] = useSearchParams(), visitor = useVisitor();
-  const view = (params.get("view") as View) || "all";
+  const asked = params.get("view") ?? "", view: View = asked in VIEWS ? (asked as View) : "albums";
   const [filter, setFilter] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
 
@@ -40,25 +44,31 @@ export function LibraryPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, f, sort]);
 
+  const artists = useMemo(() => {
+    const acts = lineup(data?.songs ?? []).filter((a) => match(a.name));
+    return sort === "name" || sort === "artist" ? acts.sort((a, b) => a.name.localeCompare(b.name)) : acts; // the most songs first
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, f, sort]);
+
   if (isLoading) return <Loading />;
   if (error || !data) return <Notice title="Couldn't load your library">{error?.message}</Notice>;
 
-  const setView = (v: View) => setParams(v === "all" ? {} : { view: v }, { replace: true });
+  const setView = (v: View) => setParams(v === "albums" ? {} : { view: v }, { replace: true });
+  const liked = songs.filter((s) => s.liked);
+  const count: Record<View, number> = { albums: albums.length, artists: artists.length, songs: songs.length, playlists: playlists.length, liked: liked.length };
+  const none = (what: string) => <Empty title={f ? `No ${what} match` : `No ${what} yet`}>{visitor ? "Add some from this device." : "Search for something and download it."}</Empty>;
 
   return (
     <div className="page">
-      <header className="pageHead split">
-        <h1 className="display">Your library</h1>
-        <div className="festActions">
-          {visitor && <AddSongs className="btn primary" />}
-          <button className="btn ghost" type="button" onClick={() => void newPlaylist()}><Icon name="plus" />New playlist</button>
-        </div>
+      <header className="pageHead">
+        <Swell text="Your music" most={[112, 60]} />
+        {visitor && <div className="festActions"><AddSongs className="btn primary" /></div>}
       </header>
       <div className="libraryBar">
         <div className="chips" role="tablist" aria-label="Show">
-          {(["all", "playlists", "albums", "songs"] as View[]).map((v) => (
+          {(Object.keys(VIEWS) as View[]).map((v) => (
             <button key={v} type="button" role="tab" className="chip" aria-selected={view === v} onClick={() => setView(v)}>
-              {{ all: "All", playlists: "Playlists", albums: "Albums", songs: "Songs" }[v]}
+              {VIEWS[v]}<i>{count[v]}</i>
             </button>
           ))}
         </div>
@@ -79,20 +89,26 @@ export function LibraryPage() {
         </div>
       </div>
 
-      {view === "songs" ? (
-        songs.length ? <TrackList tracks={songs} label="Your library" url="/library?view=songs" head />
-          : <Empty title={f ? "No songs match" : "No songs yet"}>{visitor ? "Add some from this device." : "Search for something and download it."}</Empty>
-      ) : (
+      {view === "songs" && (songs.length ? <TrackList tracks={songs} label="Your music" url="/library?view=songs" head /> : none("songs"))}
+      {view === "liked" && (liked.length ? <TrackList tracks={liked} label="Liked songs" url="/liked" head />
+        : <Empty title={f ? "No liked songs match" : "Songs you like show up here"}>Tap the heart on any song, or press L while it plays.</Empty>)}
+      {view === "albums" && (albums.length ? <div className="cards">{albums.map((a) => <AlbumCard key={a.id} album={a} />)}</div> : none("albums"))}
+      {view === "artists" && (artists.length ? (
+        <div className="cards faces">
+          {artists.map((a) => (
+            <Link key={a.name} className="card" to={artistUrl(a.name)}>
+              <span className="cardArt faceArt"><Art src={a.songs.find((s) => s.art)?.art} name={a.name} /></span>
+              <span className="cardTitle">{a.name}</span><span className="cardSub">{plural(a.songs.length, "song")}</span>
+            </Link>
+          ))}
+        </div>
+      ) : none("artists"))}
+      {view === "playlists" && (
         <div className="cards">
-          {view !== "albums" && !f && <LikedCard count={data.liked_count} />}
-          {view !== "albums" && playlists.map((p) => <PlaylistCard key={`p${p.id}`} playlist={p} />)}
-          {view !== "playlists" && albums.map((a) => <AlbumCard key={`a${a.id}`} album={a} />)}
-          {view === "playlists" && !playlists.length && (
-            <button className="card newCard" type="button" onClick={() => void newPlaylist()}>
-              <span className="cardArt"><Icon name="plus" /></span><span className="cardTitle">New playlist</span>
-            </button>
-          )}
-          {view === "albums" && !albums.length && <Empty title={f ? "No albums match" : "No albums yet"} />}
+          {playlists.map((p) => <PlaylistCard key={p.id} playlist={p} />)}
+          {!f && <button className="card newCard" type="button" onClick={() => void newPlaylist()}>
+            <span className="cardArt"><Icon name="plus" /></span><span className="cardTitle">New playlist</span>
+          </button>}
         </div>
       )}
     </div>

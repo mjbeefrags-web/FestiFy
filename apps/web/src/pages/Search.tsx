@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import type { CatalogSong } from "../api/client";
-import { useCatalogSearch, useLibrarySearch } from "../api/hooks";
+import { useCatalogSearch, useLibrary, useLibrarySearch } from "../api/hooks";
 import { CatalogRows, DownloadOptions, playSongs, startDownload, useFullSongs, useJobsByKey } from "../components/downloads";
 import { Icon } from "../components/Icon";
 import { AlbumCard, Art, PlaylistCard, TrackList } from "../components/tracks";
 import { Empty, Loading, Notice } from "../components/ui";
+import { lineup } from "../lib/lineup";
 import { isLink, plural, sourceLabel } from "../lib/format";
 import { pointAt, pointAway } from "../lib/stream";
 
@@ -49,19 +50,13 @@ export function SearchPage() {
 
 function SearchHome() {
   const [recent, setRecent] = useState(recentSearches), full = useFullSongs();
-  const ideas = ["Travis Scott", "Frank Ocean", "SZA", "Daft Punk", "Lofi hip hop", "The Weeknd", "Kendrick Lamar", "Fleetwood Mac"];
+  const { data } = useLibrary(), mine = useMemo(() => lineup(data?.songs ?? []).slice(0, 12).map((a) => a.name), [data]);
+  const ideas = mine.length > 3 ? mine : ["Travis Scott", "Frank Ocean", "SZA", "Daft Punk", "Lofi hip hop", "The Weeknd", "Kendrick Lamar", "Fleetwood Mac"];
   return (
     <div className="page">
-      <header className="pageHead">
-        <h1 className="display">Search</h1>
-        <p className="lede">Find any song{full && " on Spotify, Apple Music or Deezer"}. {full ? "Download it and it's yours on every device, free." : "Here you can hear 30 seconds of each."}</p>
-      </header>
-      <div className="hintGrid">
-        <div className="hint"><Icon name="search" /><p><strong>Search by name</strong>Songs, albums and artists from the big catalogs.</p></div>
-        <div className="hint"><Icon name="link" /><p><strong>Paste a link</strong>{full ? "A Spotify or Apple Music song, album or playlist, or a YouTube video." : "An Apple Music song or album."}</p></div>
-        {full ? <div className="hint"><Icon name="download" /><p><strong>Download</strong>Festi finds a free copy and files it into the album or a playlist.</p></div>
-          : <div className="hint"><Icon name="tent" /><p><strong>Walk in</strong>Play a clip, then open the full screen: the festival plays along.</p></div>}
-      </div>
+      <h1 className="visuallyHidden">Search</h1>
+      <p className="searchWays">{full ? "Write a name, or paste a Spotify, Apple Music or YouTube link. Play the whole song here, and download the ones you want to keep."
+        : "Write a name, or paste an Apple Music link. You hear 30 seconds of each here, and the festival plays along."}</p>
       {recent.length > 0 && (
         <section className="shelf">
           <div className="shelfHead"><h2 className="shelfTitle">Recent searches</h2>
@@ -70,7 +65,7 @@ function SearchHome() {
         </section>
       )}
       <section className="shelf">
-        <h2 className="shelfTitle">Try</h2>
+        <h2 className="shelfTitle">{mine.length > 3 ? "More from who you play" : "Try"}</h2>
         <div className="chips">{ideas.map((r) => <Link key={r} className="chip" to={`/search?q=${encodeURIComponent(r)}`}>{r}</Link>)}</div>
       </section>
     </div>

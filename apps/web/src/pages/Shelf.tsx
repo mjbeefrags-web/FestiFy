@@ -7,22 +7,20 @@ import { queryClient } from "../api/hooks";
 import { AlbumCard, TrackList } from "../components/tracks";
 import { Icon } from "../components/Icon";
 import { Loading, Notice, toast } from "../components/ui";
+import { Swell } from "../room/Swell";
 
-const SHELVES: Record<string, { title: string; blurb: string; icon: string }> = {
+const SHELVES: Record<string, { title: string; blurb: string}> = {
   podcast: {
     title: "Podcasts",
     blurb: "Long conversations, filed like albums. Paste a YouTube link from Search, or start with a few favourites.",
-    icon: "mic",
   },
   audiobook: {
     title: "Audiobooks",
-    blurb: "Whole books, read aloud — filed as records so each one keeps its chapters together.",
-    icon: "book",
+    blurb: "Whole books, read aloud. Each one is filed like an album, so its chapters stay together.",
   },
   esoteric: {
     title: "Esoteric",
-    blurb: "Lectures, hermetic texts and the stranger corners of the shelf — for the late, searching hours.",
-    icon: "moon",
+    blurb: "Lectures, hermetic texts and the stranger corners of the shelf, for the late, searching hours.",
   },
 };
 
@@ -58,11 +56,8 @@ export function ShelfPage() {
   return (
     <div className={`page shelf shelf-${kind}`}>
       <header className="shelfHero">
-        <span className="shelfIcon"><Icon name={meta.icon} /></span>
-        <div>
-          <h1>{meta.title}</h1>
-          <p>{meta.blurb}</p>
-        </div>
+        <Swell text={meta.title} most={[150, 74]} />
+        <p className="lede">{meta.blurb}</p>
         {canDownload && (
           <button type="button" className="btn ghost" disabled={seeding} onClick={seed}>
             <Icon name="plus" />{seeding ? "Adding…" : empty ? "Add starter picks" : "More starters"}
@@ -83,7 +78,7 @@ export function ShelfPage() {
         <>
           {data.albums.length > 0 && (
             <section>
-              <h2 className="shelfSub">{kind === "audiobook" ? "Books" : kind === "podcast" ? "Shows" : "Collections"}</h2>
+              <h2 className="shelfTitle">{kind === "audiobook" ? "Books" : kind === "podcast" ? "Shows" : "Collections"}</h2>
               <div className="cards">
                 {data.albums.map((a) => <AlbumCard key={a.id} album={a} />)}
               </div>
@@ -91,7 +86,7 @@ export function ShelfPage() {
           )}
           {data.recent.length > 0 && (
             <section>
-              <h2 className="shelfSub">Recently added</h2>
+              <h2 className="shelfTitle">Recently added</h2>
               <TrackList tracks={data.recent} label={meta.title} url={`/shelf/${kind}`} showAlbum />
             </section>
           )}
@@ -118,13 +113,13 @@ function Popular({ kind, owned }: { kind: string; owned: Set<string> }) {
   }
   return (
     <section className="popular">
-      <h2 className="shelfSub">{kind === "podcast" ? "Popular podcasts" : "Popular classics"}</h2>
+      <h2 className="shelfTitle">{kind === "podcast" ? "Popular podcasts" : "Popular classics"}</h2>
       {kind === "audiobook" && <p className="popularNote">Free public-domain readings from LibriVox volunteers.</p>}
       <div className="popularGrid">
         {data.map((p) => {
           const have = owned.has(p.album.toLowerCase()) || added.has(p.index);
           return (
-            <div key={p.index} className="popularCard" style={{ ["--hue" as string]: (p.index * 47) % 360 }}>
+            <div key={p.index} className="popularCard">
               <span className="popularArt" aria-hidden>{initials(p.title)}</span>
               <div className="popularText">
                 <strong>{p.title}</strong>

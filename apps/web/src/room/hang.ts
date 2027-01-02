@@ -4,13 +4,15 @@ export interface Hung<T> { /** Column after column, each from the top down. */ c
 
 /** A door in every fourth column, starting where the first screen shows it. */
 const DOOR_EVERY = 4, FIRST_DOOR = 1;
+/** No screen is wider than this many covers. A wall that has no height yet asks for endless ones. */
+const MOST = 60;
 
 /** Every cover once, with doors among them, then round again until the wall is wider than the screen. */
 export function hang<T>(items: readonly T[], doors: readonly T[], rows: number, least: number): Hung<T> {
   if (!items.length) return { cells: [], cols: 0, rows };
-  const cells: T[] = [];
+  const cells: T[] = [], enough = Math.min(MOST, least);
   let next = 0, door = 0, col = 0;
-  for (; next < items.length || col < least; col++) {
+  for (; next < items.length || col < enough; col++) {
     const at = doors.length && col % DOOR_EVERY === FIRST_DOOR ? (col * 2 + 1) % rows : -1; // not the same height twice running
     for (let row = 0; row < rows; row++) cells.push(row === at ? doors[door++ % doors.length] : items[next++ % items.length]);
   }

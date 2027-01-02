@@ -53,6 +53,13 @@ describe("walking along it", () => {
   });
 });
 
+describe("a wall with no room", () => {
+  it("still ends, when a cover has no size and the screen would take endless columns", () => {
+    expect(hang(["a", "b"], ["d"], 1, Infinity).cols).toBeLessThan(200);
+    expect(hang(["a", "b"], [], 1, NaN).cols).toBe(2);
+  });
+});
+
 describe("the curve", () => {
   it("is deepest in the middle and turns to face you at the sides", () => {
     const mid = stand(0, 1000), side = stand(500, 1000), left = stand(-500, 1000);
